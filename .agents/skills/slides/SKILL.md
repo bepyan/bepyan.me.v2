@@ -9,7 +9,7 @@ description: 이 저장소의 발표 자료(src/pages/slides/<slug>)를 새로 �
 
 ## 작업 순서
 
-1. **발표 자료 준비**: 새 발표 자료라면 `src/pages/slides/<slug>/`에 `index.astro`와 `_meta.ts`를 만든다([파일 구조](#파일-구조)). 완료 조건: `bun dev`에서 `/slides/<slug>`가 열리고 `/slides` 목록에 발표 자료가 보인다.
+1. **발표 자료 준비**: 새 발표 자료라면 `src/pages/slides/<slug>/`에 `index.astro`와 `_meta.ts`를 만든다([파일 구조](#파일-구조)). 영어판은 `src/pages/en/slides/<slug>/`에 같은 구조로 만들고 `/en/slides/<slug>`로 열린다. 완료 조건: `bun dev`에서 `/slides/<slug>`가 열리고 서재(`/writing`, 영어판은 `/en/writing`) 목록에 `슬라이드` 배지와 함께 보인다.
 2. **초안**: 발표 내용이 아직 정해지지 않았으면 [references/draft.md](references/draft.md)를 읽고 사용자와 `_draft.md`를 다듬는다. 내용이 이미 정해졌으면 건너뛴다. 완료 조건: `_draft.md`에 TODO가 없거나, 남은 TODO를 사용자가 미뤄도 된다고 했다.
 3. **장표 작성**: [밀도](#밀도)에 맞춰 쓴다. [references/layouts.md](references/layouts.md)를 읽고 장표마다 공용 레이아웃을 고른다. 맞는 레이아웃이 없을 때만 발표 자료 전용 클래스를 만든다. 등장 애니메이션을 넣을 때는 [references/animation.md](references/animation.md)를 읽는다. 완료 조건: 모든 장표가 공용 레이아웃이나 발표 자료 `<style is:global>`에 정의한 클래스만 쓴다.
 4. **검증**: [검증](#검증)의 항목을 모두 통과한다.

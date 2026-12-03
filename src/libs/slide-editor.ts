@@ -46,7 +46,7 @@ export const createSlideEditor = (
   deck: HTMLElement,
   slides: HTMLElement[],
 ): { toggle: () => void; exit: () => void } => {
-  const page = location.pathname.split('/').filter(Boolean)[1];
+  const page = location.pathname.match(/^\/((?:en\/)?slides\/[^/]+)/)![1];
   const label = deck.querySelector('[data-action="edit"] [data-label]');
 
   const toast = document.createElement('output');
@@ -164,7 +164,11 @@ export const createSlideEditor = (
   const setActive = (next: boolean) => {
     isActive = next;
     deck.toggleAttribute('data-editing', next);
-    if (label) label.textContent = next ? '편집 모드 종료' : '편집 모드';
+    const text = JSON.parse(deck.dataset.text!) as Record<
+      'editMode' | 'exitEditMode',
+      string
+    >;
+    if (label) label.textContent = next ? text.exitEditMode : text.editMode;
     getTargets().forEach((el) => {
       if (next && !('editLocked' in el.dataset)) {
         el.contentEditable = 'plaintext-only';

@@ -110,6 +110,10 @@ body {
   align-items: center;
 }
 
+.deck .end > p {
+  color: var(--slide-muted);
+}
+
 /* 오른쪽 아래 페이지 번호와 겹치지 않도록 비워 둔다. */
 .deck .source {
   position: absolute;

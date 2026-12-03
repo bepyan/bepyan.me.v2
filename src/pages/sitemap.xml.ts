@@ -6,6 +6,7 @@ import { getSlideList } from '~/libs/slides';
 export async function GET() {
   const siteUrl = import.meta.env.SITE;
   const posts = await getPostInfoList('all');
+  const slides = getSlideList();
 
   const [koPosts, enPosts] = posts.reduce<[PostInfo[], PostInfo[]]>(
     ([ko, en], post) => {
@@ -64,7 +65,6 @@ export async function GET() {
     ${renderUrl('/')}
     ${renderUrl('/writing')}
     ${renderUrl('/note')} 
-    ${renderUrl('/slides')}
     ${renderUrl('/craft')}
     ${koPosts
       .map((post) => {
@@ -74,10 +74,11 @@ export async function GET() {
         return renderUrl(post.href, { hasEn, lastMod });
       })
       .join('\n')}
-    ${getSlideList()
+    ${slides
+      .filter((slide) => slide.lang === 'ko')
       .map((slide) =>
         renderUrl(slide.href, {
-          hasEn: false,
+          hasEn: slides.some((s) => s.lang === 'en' && s.slug === slide.slug),
           lastMod: format(slide.date, 'yyyy-MM-dd'),
         }),
       )

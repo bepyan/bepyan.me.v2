@@ -12,7 +12,8 @@ const ENDPOINT = '/__slides/edit';
 const MAX_BODY_BYTES = 64 * 1024;
 
 const payloadSchema = z.object({
-  page: z.string().regex(/^[a-z0-9-]+$/),
+  /** src/pages 기준 발표 자료 폴더. 예: slides/<slug>, en/slides/<slug> */
+  page: z.string().regex(/^(en\/)?slides\/[a-z0-9-]+$/),
   total: z.number().int().positive(),
   slide: z.number().int().nonnegative(),
   path: z.array(z.number().int().nonnegative()),
@@ -155,9 +156,9 @@ const countErrors = (diagnostics: { severity?: string }[]) =>
   diagnostics.filter((d) => d.severity === 'error').length;
 
 const applyEdit = async (root: string, payload: Payload) => {
-  const slidesDir = path.resolve(root, 'src/pages/slides');
-  const file = path.resolve(slidesDir, payload.page, 'index.astro');
-  if (!file.startsWith(slidesDir + path.sep)) {
+  const pagesDir = path.resolve(root, 'src/pages');
+  const file = path.resolve(pagesDir, payload.page, 'index.astro');
+  if (!file.startsWith(pagesDir + path.sep)) {
     throw new EditError(400, '잘못된 발표 자료 경로입니다.');
   }
   if (!existsSync(file))

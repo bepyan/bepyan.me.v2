@@ -27,6 +27,10 @@ import { SITE } from './src/consts';
 export default defineConfig({
   site: SITE.site,
   output: 'static',
+  redirects: {
+    '/slides': '/writing',
+    '/en/slides': '/en/writing',
+  },
   vite: {
     plugins: [tailwindcss(), slideEditor()],
   },

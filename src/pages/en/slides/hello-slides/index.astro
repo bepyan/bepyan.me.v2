@@ -1,0 +1,245 @@
+---
+import SlideLayout from '~/layouts/slide-layout.astro';
+
+import meta from './_meta';
+---
+
+<SlideLayout {meta}>
+  <section class="slide">
+    <h1>{meta.title}</h1>
+    <p>Each slide shows one layout.</p>
+    <small class="hint">
+      Use the <kbd>← →</kbd> keys, scroll, or swipe to move.
+    </small>
+  </section>
+
+  <section class="slide">
+    <small class="eyebrow">Introduction</small>
+    <h2>Shortcuts</h2>
+    <ol class="chips">
+      <li>F Fullscreen</li>
+      <li>T Theme</li>
+      <li>Q QR code</li>
+      <li>O Overview</li>
+    </ol>
+  </section>
+
+  <section class="slide chapter">
+    <h1>1. Text</h1>
+    <ol class="chips">
+      <li>Basic slide</li>
+      <li>Statement</li>
+      <li>Reveal</li>
+    </ol>
+  </section>
+
+  <section class="slide">
+    <small class="eyebrow">1. Text</small>
+    <h2>Basic slide</h2>
+    <ul>
+      <li>The eyebrow tells which section the slide belongs to</li>
+      <li>Three to five list items fit the body best</li>
+      <li>Sources go in the bottom left</li>
+    </ul>
+    <small class="source">Sources look like this</small>
+  </section>
+
+  <section class="slide">
+    <small class="eyebrow">1. Text</small>
+    <blockquote class="statement">
+      <p>One message per slide.</p>
+    </blockquote>
+  </section>
+
+  <section class="slide">
+    <small class="eyebrow">1. Text</small>
+    <h2>Step-by-step reveal</h2>
+    <ul>
+      <li class="reveal" style="--i: 1">
+        Appears when the slide becomes current
+      </li>
+      <li class="reveal" style="--i: 2">Later items follow the --i order</li>
+      <li class="reveal" style="--i: 3">
+        Visible from the start when printing or with reduced motion
+      </li>
+    </ul>
+  </section>
+
+  <section class="slide chapter">
+    <h1>2. Organizing information</h1>
+    <ol class="chips">
+      <li>Definitions</li>
+      <li>Cases</li>
+      <li>Table</li>
+      <li>Numbers</li>
+    </ol>
+  </section>
+
+  <section class="slide">
+    <small class="eyebrow">2. Organizing information</small>
+    <h2>Definitions</h2>
+    <dl class="defs">
+      <dt>Deck</dt>
+      <dd>A set of slides that make up one talk</dd>
+      <dt>Slide</dt>
+      <dd>A section.slide that fills one screen</dd>
+      <dt>Token</dt>
+      <dd>A --slide-* variable a deck can override</dd>
+    </dl>
+  </section>
+
+  <section class="slide">
+    <small class="eyebrow">2. Organizing information</small>
+    <h2>Listing cases</h2>
+    <dl class="cells">
+      <div>
+        <dt>Fullscreen</dt>
+        <dd>Turn it on with the F key or the context menu</dd>
+      </div>
+      <div>
+        <dt>Theme</dt>
+        <dd>Follows the blog theme; switch with the T key</dd>
+      </div>
+      <div>
+        <dt>Share</dt>
+        <dd>Add #4 to the URL to share the current slide</dd>
+      </div>
+      <div>
+        <dt>PDF</dt>
+        <dd>Print one slide per page from the menu</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="slide">
+    <small class="eyebrow">2. Organizing information</small>
+    <h2>Deck file structure</h2>
+    <table class="data-table">
+      <thead>
+        <tr><th>File</th><th>Role</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th>index.astro<small>routed</small></th>
+          <td>The deck body that holds the slides</td>
+        </tr>
+        <tr>
+          <th>_meta.ts<small>not routed</small></th>
+          <td>Title, date, description</td>
+        </tr>
+        <tr>
+          <th>_draft.md<small>not routed</small></th>
+          <td>Draft of the slide outline</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="slide">
+    <small class="eyebrow">2. Organizing information</small>
+    <h2>By the numbers</h2>
+    <dl class="stats">
+      <div>
+        <dt>Layouts</dt>
+        <dd>12</dd>
+      </div>
+      <div>
+        <dt>Shortcuts</dt>
+        <dd>4</dd>
+      </div>
+      <div>
+        <dt>Messages per slide</dt>
+        <dd>1</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="slide chapter">
+    <h1>3. Layout and flow</h1>
+    <ol class="chips">
+      <li>Text and image</li>
+      <li>Two columns</li>
+      <li>Folder tree</li>
+      <li>Steps</li>
+    </ol>
+  </section>
+
+  <section class="slide">
+    <small class="eyebrow">3. Layout and flow</small>
+    <h2>Text and image</h2>
+    <div class="split">
+      <div class="split-text">
+        <p>Side by side on wide screens, stacked on narrow screens.</p>
+        <ul>
+          <li>Set the image ratio in --ratio</li>
+          <li>Cap the height with --figure-max-height</li>
+        </ul>
+      </div>
+      <img
+        class="figure"
+        style="--ratio: 1280 / 720"
+        src="/img/hello-slides/overview.avif"
+        alt="Overview screen showing every slide as a thumbnail"
+        width="1280"
+        height="720"
+        loading="lazy"
+      />
+    </div>
+  </section>
+
+  <section class="slide">
+    <small class="eyebrow">3. Layout and flow</small>
+    <h2>Two-column comparison</h2>
+    <div class="split">
+      <div class="split-text">
+        <h3>Fluid layout</h3>
+        <p>Text and spacing adapt to the screen with vw and clamp.</p>
+      </div>
+      <div class="split-text">
+        <h3>Fixed stage</h3>
+        <p>Scales a whole 1920×1080 screen up or down.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <small class="eyebrow">3. Layout and flow</small>
+    <h2>Folder structure</h2>
+    <pre
+      class="code tree"><code>{`src/pages/slides/<slug>/
+├── index.astro   # deck body
+├── _meta.ts      # title, date
+└── _draft.md     # draft`}</code></pre>
+  </section>
+
+  <section class="slide">
+    <small class="eyebrow">3. Layout and flow</small>
+    <h2>Steps and timeline</h2>
+    <ol class="chips flow">
+      <li>Draft</li>
+      <li>Build slides</li>
+      <li>Check screenshots</li>
+      <li>Present</li>
+    </ol>
+  </section>
+
+  <section class="slide end">
+    <h1>E.O.D</h1>
+    <p>Thanks for watching.</p>
+  </section>
+</SlideLayout>
+
+<style is:global>
+  .deck {
+    --slide-accent: #2f6fed;
+  }
+
+  .dark .deck {
+    --slide-accent: #7aa7ff;
+  }
+
+  .deck .hint {
+    position: absolute;
+    bottom: var(--slide-padding);
+  }
+</style>

@@ -4,6 +4,7 @@ import '~/styles/slides.css';
 import BaseHead from '~/components/base-head.astro';
 import MonitoringScript from '~/components/monitoring-script.astro';
 import ThemeHeadScript from '~/components/theme-head-script.astro';
+import { type Language, useI18n } from '~/libs/i18n';
 import type { SlideMeta } from '~/libs/slides';
 import { STORAGE_THEME_KEY } from '~/libs/stores/theme';
 import { cn } from '~/libs/utils';
@@ -14,13 +15,69 @@ type Props = {
 };
 
 const { meta, class: className } = Astro.props;
+const { lang, p } = useI18n(Astro.url);
 
 const shareUrl = new URL(Astro.url.pathname, Astro.site).href;
+
+const ko = {
+  prev: '이전 슬라이드',
+  next: '다음 슬라이드',
+  first: '첫 슬라이드',
+  last: '마지막 슬라이드',
+  overview: '장표 한눈에 보기',
+  gotoLabel: '이동할 슬라이드 번호',
+  goto: '이동',
+  copyLink: '현재 슬라이드 링크 복사',
+  showQr: 'QR 코드 표시',
+  pdf: 'PDF로 다운로드',
+  fullscreen: '전체화면',
+  exitFullscreen: '전체화면 종료',
+  theme: '테마 전환',
+  editMode: '편집 모드',
+  exitEditMode: '편집 모드 종료',
+  home: '홈으로',
+  qr: 'QR 코드',
+  close: '닫기',
+  qrHint: '클릭하여 URL 복사 · ESC 또는 Q로 닫기',
+  slide: '슬라이드',
+  copied: '복사됨',
+  copyFailed: '복사 실패',
+};
+
+const text = {
+  ko,
+  en: {
+    prev: 'Previous slide',
+    next: 'Next slide',
+    first: 'First slide',
+    last: 'Last slide',
+    overview: 'Overview',
+    gotoLabel: 'Slide number to go to',
+    goto: 'Go',
+    copyLink: 'Copy link to this slide',
+    showQr: 'Show QR code',
+    pdf: 'Download as PDF',
+    fullscreen: 'Fullscreen',
+    exitFullscreen: 'Exit fullscreen',
+    theme: 'Toggle theme',
+    editMode: 'Edit mode',
+    exitEditMode: 'Exit edit mode',
+    home: 'Home',
+    qr: 'QR code',
+    close: 'Close',
+    qrHint: 'Click to copy URL · ESC or Q to close',
+    slide: 'Slide',
+    copied: 'Copied',
+    copyFailed: 'Copy failed',
+  },
+} satisfies Record<Language, typeof ko>;
+
+const t = text[lang];
 ---
 
-<html lang="ko">
+<html {lang}>
   <head>
-    <BaseHead lang="ko" title={meta.title} description={meta.description} />
+    <BaseHead {lang} title={meta.title} description={meta.description} />
     <ThemeHeadScript />
     <MonitoringScript />
   </head>
@@ -30,6 +87,7 @@ const shareUrl = new URL(Astro.url.pathname, Astro.site).href;
       tabindex="-1"
       data-theme-key={STORAGE_THEME_KEY}
       data-share-url={shareUrl}
+      data-text={JSON.stringify(t)}
     >
       <slot />
       <div class="deck-progress" aria-hidden="true"></div>
@@ -37,19 +95,19 @@ const shareUrl = new URL(Astro.url.pathname, Astro.site).href;
       <div class="deck-menu" role="menu" tabindex="-1" popover="manual">
         <div class="deck-menu-status" aria-hidden="true"></div>
         <button type="button" role="menuitem" data-action="prev">
-          <span>이전 슬라이드</span><kbd>←</kbd>
+          <span>{t.prev}</span><kbd>←</kbd>
         </button>
         <button type="button" role="menuitem" data-action="next">
-          <span>다음 슬라이드</span><kbd>→</kbd>
+          <span>{t.next}</span><kbd>→</kbd>
         </button>
         <button type="button" role="menuitem" data-action="first">
-          <span>첫 슬라이드</span><kbd>Home</kbd>
+          <span>{t.first}</span><kbd>Home</kbd>
         </button>
         <button type="button" role="menuitem" data-action="last">
-          <span>마지막 슬라이드</span><kbd>End</kbd>
+          <span>{t.last}</span><kbd>End</kbd>
         </button>
         <button type="button" role="menuitem" data-action="overview">
-          <span>장표 한눈에 보기</span><kbd>O</kbd>
+          <span>{t.overview}</span><kbd>O</kbd>
         </button>
         <form class="deck-menu-goto">
           <input
@@ -57,41 +115,41 @@ const shareUrl = new URL(Astro.url.pathname, Astro.site).href;
             name="page"
             min="1"
             inputmode="numeric"
-            aria-label="이동할 슬라이드 번호"
+            aria-label={t.gotoLabel}
             required
           />
-          <button type="submit">이동</button>
+          <button type="submit">{t.goto}</button>
         </form>
         <hr />
         <button type="button" role="menuitem" data-action="copy-link">
-          <span>현재 슬라이드 링크 복사</span>
+          <span>{t.copyLink}</span>
         </button>
         <button type="button" role="menuitem" data-action="qr">
-          <span>QR 코드 표시</span><kbd>Q</kbd>
+          <span>{t.showQr}</span><kbd>Q</kbd>
         </button>
         <button type="button" role="menuitem" data-action="pdf">
-          <span>PDF로 다운로드</span>
+          <span>{t.pdf}</span>
         </button>
         <hr />
         <button type="button" role="menuitem" data-action="fullscreen">
-          <span data-label>전체화면</span><kbd>F</kbd>
+          <span data-label>{t.fullscreen}</span><kbd>F</kbd>
         </button>
         <button type="button" role="menuitem" data-action="theme">
-          <span>테마 전환</span><kbd>T</kbd>
+          <span>{t.theme}</span><kbd>T</kbd>
         </button>
         {
           import.meta.env.DEV && (
             <button type="button" role="menuitem" data-action="edit">
-              <span data-label>편집 모드</span>
+              <span data-label>{t.editMode}</span>
               <kbd>E</kbd>
             </button>
           )
         }
         <hr />
-        <a href="/slides" role="menuitem">홈으로</a>
+        <a href={p('/writing')} role="menuitem">{t.home}</a>
       </div>
-      <dialog class="deck-qr" aria-label="QR 코드">
-        <button type="button" class="deck-close" aria-label="닫기">
+      <dialog class="deck-qr" aria-label={t.qr}>
+        <button type="button" class="deck-close" aria-label={t.close}>
           <!-- lucide x -->
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -109,11 +167,10 @@ const shareUrl = new URL(Astro.url.pathname, Astro.site).href;
         </button>
         <div class="deck-qr-code"></div>
         <button type="button" class="deck-qr-url"></button>
-        <small class="deck-qr-hint">클릭하여 URL 복사 · ESC 또는 Q로 닫기</small
-        >
+        <small class="deck-qr-hint">{t.qrHint}</small>
       </dialog>
-      <dialog class="deck-overview" aria-label="장표 한눈에 보기">
-        <button type="button" class="deck-close" aria-label="닫기">
+      <dialog class="deck-overview" aria-label={t.overview}>
+        <button type="button" class="deck-close" aria-label={t.close}>
           <!-- lucide x -->
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -141,6 +198,10 @@ const shareUrl = new URL(Astro.url.pathname, Astro.site).href;
   // themeStore는 giscus(React)를 import해 React island가 없는 이 페이지에서 dev 오류를 낸다.
   // 같은 localStorage 키를 직접 다뤄 블로그와 테마를 공유한다.
   const deck = document.querySelector<HTMLElement>('.deck')!;
+  const text = JSON.parse(deck.dataset.text!) as Record<
+    'slide' | 'copied' | 'copyFailed' | 'fullscreen' | 'exitFullscreen',
+    string
+  >;
   const slides = [...deck.querySelectorAll<HTMLElement>(':scope > .slide')];
   const progress = deck.querySelector<HTMLElement>('.deck-progress')!;
   const counter = deck.querySelector<HTMLElement>('.deck-counter')!;
@@ -157,7 +218,7 @@ const shareUrl = new URL(Astro.url.pathname, Astro.site).href;
   const render = () => {
     const total = slides.length;
     progress.style.setProperty('--progress', `${(current + 1) / total}`);
-    const status = `슬라이드 ${current + 1} / ${total}`;
+    const status = `${text.slide} ${current + 1} / ${total}`;
     counter.textContent = `${current + 1}`;
     menuStatus.textContent = status;
     menuStatus.parentElement!.ariaLabel = status;
@@ -264,7 +325,7 @@ const shareUrl = new URL(Astro.url.pathname, Astro.site).href;
   qrUrl.addEventListener('click', async () => {
     const url = qrUrl.dataset.url!;
     const isCopied = await copyText(url);
-    qrUrl.textContent = isCopied ? '복사됨' : '복사 실패';
+    qrUrl.textContent = isCopied ? text.copied : text.copyFailed;
     setTimeout(() => (qrUrl.textContent = url), COPY_FEEDBACK_MS);
   });
 
@@ -299,7 +360,7 @@ const shareUrl = new URL(Astro.url.pathname, Astro.site).href;
       const item = document.createElement('button');
       item.type = 'button';
       item.className = 'deck-overview-item';
-      item.ariaLabel = `슬라이드 ${i + 1}`;
+      item.ariaLabel = `${text.slide} ${i + 1}`;
       item.append(frame);
       item.addEventListener('click', () => {
         overview.close();
@@ -372,7 +433,7 @@ const shareUrl = new URL(Astro.url.pathname, Astro.site).href;
 
   document.addEventListener('fullscreenchange', () => {
     fullscreenItem.querySelector('[data-label]')!.textContent =
-      document.fullscreenElement ? '전체화면 종료' : '전체화면';
+      document.fullscreenElement ? text.exitFullscreen : text.fullscreen;
     deck.focus();
   });
 

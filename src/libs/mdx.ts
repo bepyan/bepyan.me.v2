@@ -3,6 +3,7 @@ import { type CollectionEntry, getCollection } from 'astro:content';
 import { externalWritings } from '~/content/_constants';
 import { compareTwoStrings } from '~/libs/dice-coefficient-kr';
 import { getLangFromSlug, type Language, translatePath } from '~/libs/i18n';
+import { getSlideList } from '~/libs/slides';
 
 import { isDev } from './utils';
 
@@ -122,6 +123,7 @@ export type PostInfo = {
   updatedDate?: Date;
   lang: Language;
   isExternal?: boolean;
+  isSlide?: boolean;
   type: 'writing' | 'note';
 };
 
@@ -162,6 +164,15 @@ export const getWritingPostInfoList = async (
       date: new Date(post.date),
       isExternal: true,
       lang: getLangFromSlug(post.link),
+      type: 'writing',
+    })),
+    ...getSlideList().map<PostInfo>((slide) => ({
+      title: slide.title,
+      description: slide.description ?? '',
+      href: slide.href,
+      date: slide.date,
+      isSlide: true,
+      lang: slide.lang,
       type: 'writing',
     })),
   ];

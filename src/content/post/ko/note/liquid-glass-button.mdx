@@ -1,0 +1,119 @@
+---
+title: 'CSS로 Liquid Glass 버튼 만들기'
+description: 'iOS Safari에서 liquid glass 굴절이 막히는 이유와 inset 그림자로 질감을 흉내 내는 방법을 정리합니다.'
+date: 2026-12-03 20:19:41
+draft: false
+tags:
+  - css
+  - design
+---
+
+import {
+  GlassDemo,
+  GlassPostDemo,
+  RefractionDemo,
+} from '~/components/examples/liquid-glass-button';
+
+저는 iOS 26의 [Liquid Glass](https://www.apple.com/kr/newsroom/2025/06/apple-introduces-a-delightful-and-elegant-new-software-design/)를 많이 좋아합니다.
+웹에서도 이런 유리 질감을 내 보고 싶지만, 그대로 재현하려 하면 Safari에서 벽에 부딪힙니다.
+
+어디까지 가능한지 살펴보고, CSS만으로 질감을 흉내 내 봅시다.
+
+## 굴절은 SVG 필터로 만든다
+
+Liquid Glass를 유리답게 보이게 하는 핵심은 **굴절**입니다.
+가장자리에서 뒤 배경이 휘어 보이는 효과죠.
+
+웹에서는 이를 SVG 필터로 만듭니다. 가장자리로 갈수록 값이 커지는 변위 맵을 그리고, [`feDisplacementMap`](https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Element/feDisplacementMap)으로 배경 픽셀을 그만큼 밀어냅니다. 이 필터를 `backdrop-filter: url()`로 버튼 뒤 배경에 적용합니다.
+
+[liquid-glass-react](https://github.com/rdev/liquid-glass-react), [glisse](https://github.com/0kzh/glisse) 같은 오픈소스 라이브러리도 모두 이 방식입니다.
+
+## Safari에서는 굴절이 없다
+
+문제는 WebKit이 `backdrop-filter`에 SVG 필터를 [지원하지 않는다](https://bugs.webkit.org/show_bug.cgi?id=245510)는 점입니다.
+
+아래 데모의 Refraction을 Chrome과 Safari에서 각각 열어 보면 차이가 바로 보입니다.
+Safari에서는 굴절은 물론 흐림까지 빠진 투명한 표면만 남습니다. 라이브러리들은 이때 일반 블러로 대체하므로 결국 평범한 흐림 유리 표면이 됩니다.
+
+<div>
+  <RefractionDemo client:only="react" />
+</div>
+
+iOS에서는 Chrome도 WebKit 엔진으로 동작하므로 결과가 같습니다.
+사용자 상당수가 iPhone이라면 라이브러리를 넣어도 대부분은 굴절 없는 화면을 보게 됩니다.
+
+[@samasante/liquid-glass](https://github.com/samasante/liquid-glass)는 뒤 배경 대신 지정한 요소의 복사본에 필터를 걸어 Safari에서도 굴절을 냅니다. 다만 복사본을 휘는 것이라, 버튼 뒤에 실제로 깔린 화면을 휘지는 못합니다.
+
+## 굴절 없이 질감만 살리기
+
+굴절이 없어도 가장자리에 맺히는 빛과 볼록한 두께감만 살리면 Liquid Glass처럼 느껴집니다.
+흔한 유리 표면에서 시작해 inset 그림자를 쌓아 봅시다.
+
+### Frosted
+
+반투명 배경에 흐림과 채도를 더하고, 상단에 1px 하이라이트를 얹은 흔한 유리 표면입니다.
+
+{/* prettier-ignore */}
+```css
+.glass-button {
+  background-color: oklch(100% 0 0 / 75%);
+  border: 1px solid oklch(20% 0.005 85 / 8%);
+  backdrop-filter: blur(14px) saturate(160%);
+  box-shadow:
+    /* 상단 하이라이트 */
+    inset 0 1px 0 oklch(100% 0 0 / 70%),
+    /* 바깥 그림자 */
+    0 1px 2px oklch(15% 0.005 80 / 6%),
+    0 8px 24px -6px oklch(15% 0.005 80 / 14%);
+}
+```
+
+<div>
+  <GlassDemo variant="frosted" client:only="react" />
+</div>
+
+뒤 배경이 뿌옇게 비치지만 표면 자체는 평평해 보입니다.
+
+### Rim
+
+상단 하이라이트를 inset 그림자 네 겹으로 바꿉니다.
+
+{/* prettier-ignore */}
+```css
+.glass-button {
+  box-shadow:
+    /* 좌상단 rim 반사 */
+    inset 1px 1.5px 1px oklch(100% 0 0 / 95%),
+    /* 우하단 rim 반사 */
+    inset -1px -1px 1px oklch(100% 0 0 / 70%),
+    /* 하단 음영으로 볼록한 두께감 */
+    inset 0 -8px 12px -8px oklch(20% 0.005 85 / 14%),
+    /* 가장자리 안쪽 광택 */
+    inset 0 0 14px -4px oklch(100% 0 0 / 70%),
+    /* 바깥 그림자 */
+    0 1px 2px oklch(15% 0.005 80 / 6%),
+    0 8px 24px -6px oklch(15% 0.005 80 / 14%);
+}
+```
+
+<div>
+  <GlassDemo variant="rim" client:only="react" />
+</div>
+
+테두리를 따라 빛이 맺히고 아래쪽이 살짝 어두워져, 버튼이 볼록하게 솟은 유리 덩어리처럼 보입니다.
+흐림과 그림자 모두 Safari가 지원하는 속성이라 어느 브라우저에서나 같은 모습으로 보입니다.
+
+### 글 위에 띄워 보기
+
+실제로는 이런 버튼이 스크롤되는 글 위에 떠 있습니다. 글을 스크롤하면서 세 표면을 비교해 보세요.
+
+<div>
+  <GlassPostDemo client:only="react" />
+</div>
+
+## 맺으면서
+
+진짜 굴절은 WebKit이 SVG 백드롭 필터를 지원해야 가능합니다.
+그전까지는 그림자 몇 겹으로 유리의 인상을 챙기는 것이 웹에서 현실적인 타협이라고 생각합니다.
+
+전체 코드는 [데모 소스](https://github.com/bepyan/bepyan.me.v2/blob/main/src/components/examples/liquid-glass-button.tsx)에서 볼 수 있습니다.

@@ -1,0 +1,63 @@
+/* 45deg 줄무늬 한 주기(48px)의 가로 길이만큼 넓게 그려 두고 그만큼 밀어 끊김 없이 반복한다 */
+.stripes {
+  --period: calc(48px * 1.4142);
+
+  position: absolute;
+  inset: 0 auto 0 calc(var(--period) * -1);
+  width: calc(100% + var(--period));
+  background-image: repeating-linear-gradient(
+    45deg,
+    #fb923c 0 12px,
+    #fde68a 12px 24px,
+    #38bdf8 24px 36px,
+    #f8fafc 36px 48px
+  );
+  animation: slide 4s linear infinite;
+}
+
+@keyframes slide {
+  to {
+    transform: translateX(var(--period));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stripes {
+    animation: none;
+  }
+}
+
+/* 라이트·다크 값은 같은 구조로 두고 강도만 다르게 한다 */
+.glass {
+  --glass-surface: oklch(100% 0 0 / 75%);
+  /* 굴절은 배경이 비쳐야 보여서 표면을 더 옅게 칠한다 */
+  --glass-tint: oklch(100% 0 0 / 60%);
+  --glass-border: oklch(20% 0.005 85 / 8%);
+  --glass-top: inset 0 1px 0 oklch(100% 0 0 / 70%);
+  --glass-rim:
+    inset 1px 1.5px 1px oklch(100% 0 0 / 95%),
+    inset -1px -1px 1px oklch(100% 0 0 / 70%),
+    inset 0 -8px 12px -8px oklch(20% 0.005 85 / 14%),
+    inset 0 0 14px -4px oklch(100% 0 0 / 70%);
+  --glass-shadow:
+    0 1px 2px oklch(15% 0.005 80 / 6%),
+    0 8px 24px -6px oklch(15% 0.005 80 / 14%);
+
+  color: oklch(20% 0.005 85);
+}
+
+:global(.dark) .glass {
+  --glass-surface: oklch(24% 0.004 85 / 72%);
+  --glass-tint: oklch(24% 0.004 85 / 60%);
+  --glass-border: oklch(100% 0 0 / 8%);
+  --glass-top: inset 0 1px 0 oklch(100% 0 0 / 8%);
+  --glass-rim:
+    inset 1px 1.5px 1px oklch(100% 0 0 / 14%),
+    inset -1px -1px 1px oklch(100% 0 0 / 6%),
+    inset 0 -8px 12px -8px oklch(0% 0 0 / 30%),
+    inset 0 0 14px -4px oklch(100% 0 0 / 6%);
+  --glass-shadow:
+    0 1px 2px oklch(0% 0 0 / 30%), 0 8px 24px -6px oklch(0% 0 0 / 50%);
+
+  color: oklch(100% 0 0);
+}

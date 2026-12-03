@@ -1,0 +1,24 @@
+---
+import BaseHeader from '~/components/base-header.astro';
+import BaseNav from '~/components/base-nav.astro';
+import { GlassPostDemo } from '~/components/examples/liquid-glass-button';
+import { GiscusSection } from '~/components/giscus';
+import MainLayout from '~/layouts/main-layout.astro';
+import type { Language } from '~/libs/i18n';
+
+const lang: Language = 'en';
+
+const title = 'liquid glass button';
+const description =
+  'A floating glass button with inset shadows and an SVG refraction filter.';
+---
+
+<MainLayout pagefind {lang} seo={{ title, description }}>
+  <BaseHeader {title} {description} noI18n>
+    <BaseNav class="mt-1.5" lang="en" highlightNavItem="craft" />
+  </BaseHeader>
+  <div class="max-w-content w-full">
+    <GlassPostDemo client:only="react" />
+  </div>
+  <GiscusSection className="mx-auto mt-20" {lang} client:idle />
+</MainLayout>

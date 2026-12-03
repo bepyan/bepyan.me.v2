@@ -1,5 +1,6 @@
 ---
 import BaseHeader from '~/components/base-header.astro';
+import CursorEffect from '~/components/cursor-effect.astro';
 import MainLayout from '~/layouts/main-layout.astro';
 import { useI18n } from '~/libs/i18n';
 
@@ -14,4 +15,5 @@ const { t, p } = useI18n(url);
   <section class="my-14">
     <a href={p('/')} class="link">cd ..</a>
   </section>
+  <CursorEffect />
 </MainLayout>

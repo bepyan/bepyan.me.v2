@@ -3,6 +3,7 @@ import { format } from 'date-fns';
 
 import BaseHeader from '~/components/base-header.astro';
 import BaseNav from '~/components/base-nav.astro';
+import CursorEffect from '~/components/cursor-effect.astro';
 import { BxLinkExternal } from '~/components/ui/icons';
 import MainLayout from '~/layouts/main-layout.astro';
 import { useI18n } from '~/libs/i18n';
@@ -81,4 +82,5 @@ const yearList = Object.entries(
       })
     }
   </section>
+  <CursorEffect />
 </MainLayout>

@@ -36,7 +36,7 @@ Liquid Glass를 유리답게 보이게 하는 핵심은 **굴절**입니다.
 Safari에서는 굴절은 물론 흐림까지 빠진 투명한 표면만 남습니다. 라이브러리들은 이때 일반 블러로 대체하므로 결국 평범한 흐림 유리 표면이 됩니다.
 
 <div>
-  <RefractionDemo client:only="react" />
+  <RefractionDemo client:load />
 </div>
 
 iOS에서는 Chrome도 WebKit 엔진으로 동작하므로 결과가 같습니다.
@@ -69,7 +69,7 @@ iOS에서는 Chrome도 WebKit 엔진으로 동작하므로 결과가 같습니�
 ```
 
 <div>
-  <GlassDemo variant="frosted" client:only="react" />
+  <GlassDemo variant="frosted" client:load />
 </div>
 
 뒤 배경이 뿌옇게 비치지만 표면 자체는 평평해 보입니다.
@@ -97,7 +97,7 @@ iOS에서는 Chrome도 WebKit 엔진으로 동작하므로 결과가 같습니�
 ```
 
 <div>
-  <GlassDemo variant="rim" client:only="react" />
+  <GlassDemo variant="rim" client:load />
 </div>
 
 테두리를 따라 빛이 맺히고 아래쪽이 살짝 어두워져, 버튼이 볼록하게 솟은 유리 덩어리처럼 보입니다.
@@ -108,7 +108,7 @@ iOS에서는 Chrome도 WebKit 엔진으로 동작하므로 결과가 같습니�
 실제로는 이런 버튼이 스크롤되는 글 위에 떠 있습니다. 글을 스크롤하면서 세 표면을 비교해 보세요.
 
 <div>
-  <GlassPostDemo client:only="react" />
+  <GlassPostDemo client:load />
 </div>
 
 ## 맺으면서

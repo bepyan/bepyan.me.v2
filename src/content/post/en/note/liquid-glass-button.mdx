@@ -36,7 +36,7 @@ Open Refraction in the demo below in both Chrome and Safari and the difference i
 Safari drops the blur along with the refraction, leaving a bare transparent surface. The libraries fall back to a plain blur here, so you end up with an ordinary frosted glass surface.
 
 <div>
-  <RefractionDemo client:only="react" />
+  <RefractionDemo client:load />
 </div>
 
 On iOS, Chrome also runs on WebKit, so the result is the same.
@@ -69,7 +69,7 @@ The common glass surface: a translucent background with blur and saturation, plu
 ```
 
 <div>
-  <GlassDemo variant="frosted" client:only="react" />
+  <GlassDemo variant="frosted" client:load />
 </div>
 
 The background shows through hazily, but the surface itself looks flat.
@@ -97,7 +97,7 @@ Replace the top highlight with four inset shadows.
 ```
 
 <div>
-  <GlassDemo variant="rim" client:only="react" />
+  <GlassDemo variant="rim" client:load />
 </div>
 
 Light gathers along the edges and the bottom darkens slightly, so the button looks like a convex piece of glass.
@@ -108,7 +108,7 @@ Safari supports both the blur and the shadows, so it looks the same in every bro
 In practice, a button like this floats over scrolling content. Scroll the post and compare the three surfaces.
 
 <div>
-  <GlassPostDemo client:only="react" />
+  <GlassPostDemo client:load />
 </div>
 
 ## Wrapping Up

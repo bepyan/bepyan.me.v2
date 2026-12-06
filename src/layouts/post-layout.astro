@@ -25,7 +25,7 @@ import {
   translatePath,
 } from '~/libs/i18n';
 import { contentToDescription, getPostType } from '~/libs/mdx';
-import { formatDate } from '~/libs/utils';
+import { formatDate, removeTrailingSlash } from '~/libs/utils';
 
 export type Props = {
   lang: Language;
@@ -45,6 +45,8 @@ const description =
 
 const { Content } = await render(post);
 
+const pathname = removeTrailingSlash(Astro.url.pathname);
+
 const i18nJsonLd = noI18n
   ? null
   : lang === defaultLang
@@ -53,7 +55,7 @@ const i18nJsonLd = noI18n
           {
             '@type': 'BlogPosting',
             '@id': new URL(
-              translatePath(Astro.url.pathname, 'en'),
+              translatePath(pathname, 'en'),
               Astro.site,
             ).toString(),
             inLanguage: 'en',
@@ -63,10 +65,7 @@ const i18nJsonLd = noI18n
     : {
         translationOfWork: {
           '@type': 'BlogPosting',
-          '@id': new URL(
-            getDefaultPathname(Astro.url.pathname),
-            Astro.site,
-          ).toString(),
+          '@id': new URL(getDefaultPathname(pathname), Astro.site).toString(),
           inLanguage: 'ko',
         },
       };
@@ -78,6 +77,7 @@ const i18nJsonLd = noI18n
     title,
     description,
     image: `/og/${post.id}.png`,
+    noI18n,
     jsonLd: {
       '@type': 'BlogPosting',
       datePublished: date.toISOString(),
@@ -87,7 +87,7 @@ const i18nJsonLd = noI18n
       keywords: tags ?? [],
       mainEntityOfPage: {
         '@type': 'WebPage',
-        '@id': new URL(Astro.url.pathname, Astro.site).toString(),
+        '@id': new URL(pathname, Astro.site).toString(),
       },
       ...i18nJsonLd,
     },

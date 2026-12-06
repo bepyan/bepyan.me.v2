@@ -1,5 +1,7 @@
 ---
 import { SITE } from '~/consts';
+import { translatePath } from '~/libs/i18n';
+import { removeTrailingSlash } from '~/libs/utils';
 import { type SEOProps } from '~/types';
 
 import BaseFonts from './base-fonts.astro';
@@ -17,7 +19,11 @@ const imageURL = image.startsWith('https://')
   ? image
   : new URL(image, Astro.url.origin).toString();
 
-const canonicalURL = new URL(Astro.url.pathname, Astro.site).toString();
+const pathname = removeTrailingSlash(Astro.url.pathname);
+const canonicalURL = new URL(pathname, Astro.site).toString();
+
+const koPath = pathname.replace(/^\/en(?=\/|$)/, '') || '/';
+const enPath = removeTrailingSlash(translatePath(koPath, 'en'));
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -54,6 +60,29 @@ const jsonLd = {
 {/* Canonical URL */}
 <link rel="canonical" href={canonicalURL} />
 
+{/* Alternate Languages */}
+{
+  !props.noI18n && (
+    <>
+      <link
+        rel="alternate"
+        hreflang="ko"
+        href={new URL(koPath, Astro.site).toString()}
+      />
+      <link
+        rel="alternate"
+        hreflang="en"
+        href={new URL(enPath, Astro.site).toString()}
+      />
+      <link
+        rel="alternate"
+        hreflang="x-default"
+        href={new URL(koPath, Astro.site).toString()}
+      />
+    </>
+  )
+}
+
 {/* Primary Meta Tags */}
 <title>{title}</title>
 <meta name="title" content={title} />
@@ -61,14 +90,14 @@ const jsonLd = {
 
 {/* Open Graph / Facebook */}
 <meta property="og:type" content="website" />
-<meta property="og:url" content={Astro.url} />
+<meta property="og:url" content={canonicalURL} />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
 <meta property="og:image" content={imageURL} />
 
 {/* Twitter */}
 <meta property="twitter:card" content="summary_large_image" />
-<meta property="twitter:url" content={Astro.url} />
+<meta property="twitter:url" content={canonicalURL} />
 <meta property="twitter:title" content={title} />
 <meta property="twitter:description" content={description} />
 <meta property="twitter:image" content={imageURL} />

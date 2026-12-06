@@ -8,7 +8,12 @@ const { url } = Astro;
 const { t, p } = useI18n(url);
 ---
 
-<MainLayout data-animate data-animate-speed="slow" class="font-serif">
+<MainLayout
+  data-animate
+  data-animate-speed="slow"
+  class="font-serif"
+  seo={{ noI18n: true }}
+>
   <BaseHeader title="404">
     <p class="text-second text-sm">{t('404.desc')}</p>
   </BaseHeader>

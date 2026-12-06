@@ -3,4 +3,5 @@ export interface SEOProps {
   description?: string;
   image?: string;
   jsonLd?: Record<string, unknown>;
+  noI18n?: boolean;
 }

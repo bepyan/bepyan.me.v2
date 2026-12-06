@@ -1,6 +1,7 @@
+import { translatePath } from '~/libs/i18n';
 import { getPostInfoList, type PostInfo } from '~/libs/mdx';
 import { getSlideList } from '~/libs/slides';
-import { formatDate } from '~/libs/utils';
+import { formatDate, removeTrailingSlash } from '~/libs/utils';
 
 export async function GET() {
   const siteUrl = import.meta.env.SITE;
@@ -29,7 +30,7 @@ export async function GET() {
       lastMod?: string;
     } = {},
   ) => {
-    const enSlug = `/en${slug}`;
+    const enSlug = removeTrailingSlash(translatePath(slug, 'en'));
     let result = '';
 
     result += '<url>';
@@ -52,6 +53,7 @@ export async function GET() {
       }
       result += `<xhtml:link rel="alternate" hreflang="en" href="${siteUrl}${enSlug}"/>`;
       result += `<xhtml:link rel="alternate" hreflang="ko" href="${siteUrl}${slug}"/>`;
+      result += `<xhtml:link rel="alternate" hreflang="x-default" href="${siteUrl}${slug}"/>`;
       result += '</url>';
     }
 
@@ -68,7 +70,9 @@ export async function GET() {
     ${koPosts
       .map((post) => {
         const lastMod = formatDate(post.updatedDate ?? post.date, 'yyyy-MM-dd');
-        const hasEn = enPosts.some((p) => p.href === post.href);
+        const hasEn = enPosts.some(
+          (p) => p.href === translatePath(post.href, 'en'),
+        );
 
         return renderUrl(post.href, { hasEn, lastMod });
       })

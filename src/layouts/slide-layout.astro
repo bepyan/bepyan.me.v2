@@ -5,9 +5,9 @@ import BaseHead from '~/components/base-head.astro';
 import MonitoringScript from '~/components/monitoring-script.astro';
 import ThemeHeadScript from '~/components/theme-head-script.astro';
 import { type Language, useI18n } from '~/libs/i18n';
-import type { SlideMeta } from '~/libs/slides';
+import { getSlideList, type SlideMeta } from '~/libs/slides';
 import { STORAGE_THEME_KEY } from '~/libs/stores/theme';
-import { cn } from '~/libs/utils';
+import { cn, removeTrailingSlash } from '~/libs/utils';
 
 type Props = {
   meta: SlideMeta;
@@ -17,7 +17,13 @@ type Props = {
 const { meta, class: className } = Astro.props;
 const { lang, p } = useI18n(Astro.url);
 
-const shareUrl = new URL(Astro.url.pathname, Astro.site).href;
+const shareUrl = new URL(removeTrailingSlash(Astro.url.pathname), Astro.site)
+  .href;
+
+const slug = Astro.url.pathname.split('/').filter(Boolean).at(-1);
+const hasTranslation = getSlideList().some(
+  (slide) => slide.slug === slug && slide.lang !== lang,
+);
 
 const ko = {
   prev: '이전 슬라이드',
@@ -77,7 +83,12 @@ const t = text[lang];
 
 <html {lang}>
   <head>
-    <BaseHead {lang} title={meta.title} description={meta.description} />
+    <BaseHead
+      {lang}
+      title={meta.title}
+      description={meta.description}
+      noI18n={!hasTranslation}
+    />
     <ThemeHeadScript />
     <MonitoringScript />
   </head>

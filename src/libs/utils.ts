@@ -17,6 +17,10 @@ export function formatDate(date: string | Date | number, pattern: string) {
 export const isProd = import.meta.env.PROD;
 export const isDev = import.meta.env.DEV;
 
+export function removeTrailingSlash(path: string) {
+  return path.replace(/(?<=.)\/$/, '');
+}
+
 /** 연도별로 묶어 최신 연도부터 반환 */
 export function groupByYear<T extends { date: string | Date | number }>(
   list: T[],

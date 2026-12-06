@@ -4,6 +4,9 @@ import { type CSSProperties, useState } from 'react';
 
 import { cn } from '~/libs/utils';
 
+import { ScrollPreview } from './shared/scroll-preview';
+import { SegmentedControl } from './shared/segmented-control';
+
 // iOS 27 soft scroll edge 측정값과 레이어 계산 출처: https://github.com/raphaelsalaja/web-kits/tree/main/packages/blur
 
 const CURVE = [
@@ -175,55 +178,20 @@ function SingleBlur() {
 
 const MODES = ['progressive', 'single'] as const;
 
-const COLORS = [
-  'from-rose-400 to-orange-300',
-  'from-sky-500 to-indigo-400',
-  'from-emerald-400 to-lime-300',
-];
-
 export function ProgressiveBlurDemo() {
   const [mode, setMode] = useState<(typeof MODES)[number]>('progressive');
 
   return (
     <div className="flex flex-col items-center gap-3">
-      <div className="bg-page relative h-[420px] w-full max-w-[320px] overflow-hidden rounded-3xl border">
-        <div className="h-full overflow-y-auto px-5 pt-16 pb-10">
-          <p className="text-xl font-semibold">Lorem ipsum</p>
-          {COLORS.map((color, i) => (
-            <div key={color}>
-              <div
-                className={cn('mt-5 h-36 rounded-2xl bg-linear-to-br', color)}
-              />
-              <p className="mt-4 text-sm leading-relaxed">
-                {i % 2 === 0
-                  ? 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.'
-                  : 'Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.'}
-              </p>
-            </div>
-          ))}
-        </div>
+      <ScrollPreview contentClassName="pt-16 pb-10">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-16">
           {mode === 'single' ? <SingleBlur /> : <ProgressiveBlur />}
           <span className="absolute top-3 left-6 text-sm font-semibold">
             9:41
           </span>
         </div>
-      </div>
-      <div className="flex gap-1 rounded-full border p-1 text-sm">
-        {MODES.map((item) => (
-          <button
-            key={item}
-            type="button"
-            className={cn(
-              'rounded-full px-3 py-1 capitalize transition-colors',
-              mode === item && 'bg-gray-200',
-            )}
-            onClick={() => setMode(item)}
-          >
-            {item}
-          </button>
-        ))}
-      </div>
+      </ScrollPreview>
+      <SegmentedControl items={MODES} value={mode} onChange={setMode} />
     </div>
   );
 }

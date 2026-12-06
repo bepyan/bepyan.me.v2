@@ -3,6 +3,8 @@ import { type CSSProperties, type ReactNode, useState } from 'react';
 import { cn } from '~/libs/utils';
 
 import styles from './liquid-glass-button.module.css';
+import { ScrollPreview } from './shared/scroll-preview';
+import { SegmentedControl } from './shared/segmented-control';
 
 const WIDTH = 180;
 const HEIGHT = 56;
@@ -11,7 +13,6 @@ const FILTER_ID = 'liquid-glass-refraction';
 const frosted = 'blur(14px) saturate(160%)';
 const border = '1px solid var(--glass-border)';
 
-// 색 값은 다크 모드 전환을 위해 CSS 모듈의 변수로 둔다
 const variants = {
   frosted: {
     border,
@@ -104,6 +105,7 @@ function GlassButton({
       type="button"
       className={cn(
         'relative rounded-full text-sm font-medium',
+        'transition-transform duration-100 ease-out [-webkit-tap-highlight-color:transparent] active:scale-[0.97] motion-reduce:transition-none',
         styles.glass,
         className,
       )}
@@ -111,34 +113,6 @@ function GlassButton({
     >
       Liquid Glass
     </button>
-  );
-}
-
-function Toggle<T extends string>({
-  items,
-  value,
-  onChange,
-}: {
-  items: readonly T[];
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div className="flex gap-1 rounded-full border p-1 text-sm">
-      {items.map((item) => (
-        <button
-          key={item}
-          type="button"
-          className={cn(
-            'rounded-full px-3 py-1 capitalize transition-colors',
-            value === item && 'bg-gray-200',
-          )}
-          onClick={() => onChange(item)}
-        >
-          {item}
-        </button>
-      ))}
-    </div>
   );
 }
 
@@ -151,7 +125,6 @@ function Stripes({ children }: { children: ReactNode }) {
   );
 }
 
-/** 줄무늬 위에 버튼 하나를 띄운다 */
 export function GlassDemo({ variant }: { variant: Variant }) {
   return (
     <Stripes>
@@ -172,48 +145,30 @@ export function RefractionDemo() {
       <Stripes>
         <GlassButton variant={mode} />
       </Stripes>
-      <Toggle items={REFRACTION_MODES} value={mode} onChange={setMode} />
+      <SegmentedControl
+        items={REFRACTION_MODES}
+        value={mode}
+        onChange={setMode}
+      />
     </div>
   );
 }
 
 const MODES = ['frosted', 'rim', 'refraction'] as const;
 
-const COLORS = [
-  'from-rose-400 to-orange-300',
-  'from-sky-500 to-indigo-400',
-  'from-emerald-400 to-lime-300',
-];
-
-/** 스크롤되는 글 위에 버튼을 띄운다 */
 export function GlassPostDemo() {
   const [mode, setMode] = useState<(typeof MODES)[number]>('rim');
 
   return (
     <div className="flex flex-col items-center gap-3">
       <RefractionFilter />
-      <div className="bg-page relative h-[420px] w-full max-w-[320px] overflow-hidden rounded-3xl border">
-        <div className="h-full overflow-y-auto px-5 pt-10 pb-28">
-          <p className="text-xl font-semibold">Lorem ipsum</p>
-          {COLORS.map((color, i) => (
-            <div key={color}>
-              <div
-                className={cn('mt-5 h-36 rounded-2xl bg-linear-to-br', color)}
-              />
-              <p className="mt-4 text-sm leading-relaxed">
-                {i % 2 === 0
-                  ? 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.'
-                  : 'Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.'}
-              </p>
-            </div>
-          ))}
-        </div>
+      <ScrollPreview contentClassName="pt-10 pb-28">
         <GlassButton
           variant={mode}
           className="absolute bottom-6 left-1/2 -translate-x-1/2"
         />
-      </div>
-      <Toggle items={MODES} value={mode} onChange={setMode} />
+      </ScrollPreview>
+      <SegmentedControl items={MODES} value={mode} onChange={setMode} />
     </div>
   );
 }

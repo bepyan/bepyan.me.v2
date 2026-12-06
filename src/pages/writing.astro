@@ -1,6 +1,4 @@
 ---
-import { format } from 'date-fns';
-
 import BaseHeader from '~/components/base-header.astro';
 import BaseNav from '~/components/base-nav.astro';
 import CursorEffect from '~/components/cursor-effect.astro';
@@ -12,6 +10,7 @@ import {
   type PostInfo,
   sortDateDesc,
 } from '~/libs/mdx';
+import { formatDate } from '~/libs/utils';
 
 const { lang, t } = useI18n(Astro.url);
 
@@ -22,7 +21,7 @@ const description = t('nav.writing.desc');
 
 const yearList = Object.entries(
   posts.reduce<{ [year: string]: PostInfo[] }>((ac, post) => {
-    const year = new Date(post.date).getFullYear();
+    const year = formatDate(post.date, 'yyyy');
     if (!ac[year]) ac[year] = [];
     ac[year].push(post);
     return ac;
@@ -69,7 +68,9 @@ const yearList = Object.entries(
                           {post.isExternal && (
                             <BxLinkExternal className="text-disabled" />
                           )}
-                          <span>{format(new Date(post.date), 'MM. dd.')}</span>
+                          <span>
+                            {formatDate(new Date(post.date), 'MM. dd.')}
+                          </span>
                         </div>
                       </div>
                     </a>

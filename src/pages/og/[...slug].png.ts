@@ -1,8 +1,8 @@
 import type { APIContext } from 'astro';
-import { format } from 'date-fns';
 
 import { getPostCollection } from '~/libs/mdx';
 import { generateOgImage } from '~/libs/og-image';
+import { formatDate } from '~/libs/utils';
 
 const posts = await getPostCollection();
 
@@ -18,7 +18,7 @@ export async function GET(ctx: APIContext) {
 
   const ogImage = await generateOgImage({
     title: post.data.title,
-    desc: format(post.data.date, 'MMM dd, yyyy'),
+    desc: formatDate(post.data.date, 'MMM dd, yyyy'),
   });
 
   return new Response(ogImage, {

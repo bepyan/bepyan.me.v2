@@ -1,6 +1,4 @@
 ---
-import { format } from 'date-fns';
-
 import BaseHeader from '~/components/base-header.astro';
 import BaseSns from '~/components/base-sns.astro';
 import CursorEffect from '~/components/cursor-effect.astro';
@@ -8,7 +6,7 @@ import { NAV } from '~/consts';
 import MainLayout from '~/layouts/main-layout.astro';
 import { useI18n } from '~/libs/i18n';
 import { getNotePostInfoList, getWritingPostInfoList } from '~/libs/mdx';
-import { cn } from '~/libs/utils';
+import { cn, formatDate } from '~/libs/utils';
 
 const { url } = Astro;
 const { lang, p, t } = useI18n(url);
@@ -67,7 +65,7 @@ const renderListItemOpacity = (i: number) => {
                           'opacity-0 transition-all ease-out peer-hover:opacity-100',
                       )}
                     >
-                      {format(post.date, 'yy.MM.dd')}
+                      {formatDate(post.date, 'yy.MM.dd')}
                     </span>
                   </li>
                 ))}
@@ -84,7 +82,7 @@ const renderListItemOpacity = (i: number) => {
                           'opacity-0 transition-all ease-out peer-hover:opacity-100',
                       )}
                     >
-                      {format(post.date, 'yy.MM.dd')}
+                      {formatDate(post.date, 'yy.MM.dd')}
                     </span>
                   </li>
                 ))}

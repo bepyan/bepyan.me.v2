@@ -1,7 +1,6 @@
-import { format } from 'date-fns';
-
 import { getPostInfoList, type PostInfo } from '~/libs/mdx';
 import { getSlideList } from '~/libs/slides';
+import { formatDate } from '~/libs/utils';
 
 export async function GET() {
   const siteUrl = import.meta.env.SITE;
@@ -68,7 +67,7 @@ export async function GET() {
     ${renderUrl('/craft')}
     ${koPosts
       .map((post) => {
-        const lastMod = format(post.updatedDate ?? post.date, 'yyyy-MM-dd');
+        const lastMod = formatDate(post.updatedDate ?? post.date, 'yyyy-MM-dd');
         const hasEn = enPosts.some((p) => p.href === post.href);
 
         return renderUrl(post.href, { hasEn, lastMod });
@@ -79,7 +78,7 @@ export async function GET() {
       .map((slide) =>
         renderUrl(slide.href, {
           hasEn: slides.some((s) => s.lang === 'en' && s.slug === slide.slug),
-          lastMod: format(slide.date, 'yyyy-MM-dd'),
+          lastMod: formatDate(slide.date, 'yyyy-MM-dd'),
         }),
       )
       .join('\n')}

@@ -12,25 +12,24 @@ tags:
 Most people change macOS settings by hand in the System Settings app.
 Every new machine means finding the same options again, and what you changed lives only in your memory.
 
-Most settings can be changed with the `defaults` command. **Put the commands in a script** and a new machine gets the same setup in one run.
-This post collects the settings in my [dotfiles script](https://github.com/bepyan/dotfiles/blob/main/steps/macos.sh).
-
-This post is based on <mark>macOS 26</mark>. Many of these keys are undocumented, so some may not work on other versions.
+**Once your settings live in code,** a new machine gets the same setup in one run, and you can see what you changed.
 
 ## Basic Usage
 
-macOS apps store settings per domain, and `defaults` reads and writes those values.
+Many of the options in System Settings can be changed with the [`defaults`](https://ss64.com/mac/defaults.html) command.
+macOS apps store settings per domain, and `defaults` reads and writes values by domain and key.
 
 ```shell
 # defaults write <domain> <key> -<type> <value>
 defaults write com.apple.dock autohide -bool true
+defaults write NSGlobalDomain AppleICUForce24HourTime -bool true
 
 # Read the current value
 defaults read com.apple.dock autohide
+defaults read NSGlobalDomain AppleICUForce24HourTime
 ```
 
-`NSGlobalDomain` (or `-g`) is the global domain every app reads.
-`-currentHost` targets settings that apply only to the current machine.
+A domain is usually the app's bundle ID, such as com.apple.finder for Finder and com.apple.dock for the Dock. NSGlobalDomain holds shared settings that apply across apps, such as 24-hour time.
 
 If System Settings is open, it can overwrite the values you just wrote, so quit it before the script starts.
 
@@ -107,23 +106,6 @@ defaults write com.apple.AppleMultitouchTrackpad TrackpadThreeFingerDrag -bool t
 
 ## Keyboard
 
-### Typing a Backtick with the ₩ Key
-
-On the Korean input source, the key where the backtick usually sits types ₩.
-`~/Library/KeyBindings/DefaultKeyBinding.dict` holds **rules that replace a keystroke with other text**, so this key can type a backtick instead.
-
-```shell
-mkdir -p ~/Library/KeyBindings
-cat <<'EOF' > ~/Library/KeyBindings/DefaultKeyBinding.dict
-{
-  "₩" = ("insertText:", "`");
-  "~₩" = ("insertText:", "₩");
-}
-EOF
-```
-
-`~` stands for the Option key. When you need ₩, type ⌥₩.
-
 ### Switching Input Sources with ⌘Space
 
 Once a Korean input source is added, Caps Lock switches between Korean and English.
@@ -131,9 +113,10 @@ Turn that off, and use ⌘Space for **Select the previous input source** instead
 
 First, make Caps Lock do nothing.
 The two numbers are key codes: the first is Caps Lock, the second is "no action".
+Key mappings are stored per machine, so the command uses `-currentHost`.
 
 ```shell
-defaults -currentHost write -g com.apple.keyboard.modifiermapping.0-0-0 -array \
+defaults -currentHost write NSGlobalDomain com.apple.keyboard.modifiermapping.0-0-0 -array \
   '<dict><key>HIDKeyboardModifierMappingSrc</key><integer>30064771129</integer><key>HIDKeyboardModifierMappingDst</key><integer>30064771072</integer></dict>'
 ```
 
@@ -156,20 +139,6 @@ defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add 60 \
 /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
 ```
 
-System shortcuts are stored by number: 64 is Spotlight search, 65 is the Finder search window, and 60 is Select the previous input source.
-The three numbers are the character, the key code, and the modifier mask. 49 is Space, 1048576 is ⌘, and 1572864 is ⌘⌥.
-
-## Power
-
-Keep the system awake while it's on the power adapter.
-With the lid closed and an external monitor attached, the system would go to sleep once the monitor turned off, dropping remote connections.
-
-```shell
-sudo pmset -c sleep 0
-```
-
-`-c` applies the setting only on the power adapter. Battery behavior and display sleep stay the same.
-
 ## Activity Monitor
 
 ```shell
@@ -184,25 +153,6 @@ defaults write com.apple.ActivityMonitor SortDirection -int 0
 defaults write com.apple.ActivityMonitor UpdatePeriod -int 2
 ```
 
-## Default Apps
-
-After installing Xcode, JSON files started opening in Xcode.
-[duti](https://github.com/moretension/duti), installed with Homebrew, **sets the default app per file type**, so JSON opens in Cursor.
-
-```shell
-app=/Applications/Cursor.app
-bundle_id=$(defaults read "$app/Contents/Info" CFBundleIdentifier)
-
-# Register the app with Launch Services
-/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f -R "$app"
-
-duti -s "$bundle_id" .json all
-duti -s "$bundle_id" .jsonc all
-duti -s "$bundle_id" public.json all
-```
-
-Set the Uniform Type Identifier (UTI) along with the extensions. `duti -x json` shows the current default app.
-
 ## Privacy & Security
 
 ```shell
@@ -212,6 +162,11 @@ defaults write com.apple.lookup.shared LookupSuggestionsDisabled -bool true
 # Turn off the dialog shown when an app crashes
 defaults write com.apple.CrashReporter DialogType -string "none"
 ```
+
+## In Conclusion
+
+The settings I use are collected in my [dotfiles script](https://github.com/bepyan/dotfiles/blob/main/steps/macos.sh).
+Pick the ones you need and adapt them to your own setup.
 
 ## References
 

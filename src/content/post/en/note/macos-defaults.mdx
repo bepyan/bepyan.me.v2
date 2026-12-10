@@ -1,0 +1,221 @@
+---
+title: 'Managing macOS System Settings with Code'
+description: 'Apply macOS settings with commands instead of the System Settings app.'
+date: 2026-12-10 17:40:18
+draft: false
+tags:
+  - macos
+  - shell
+  - dotfiles
+---
+
+Most people change macOS settings by hand in the System Settings app.
+Every new machine means finding the same options again, and what you changed lives only in your memory.
+
+Most settings can be changed with the `defaults` command. **Put the commands in a script** and a new machine gets the same setup in one run.
+This post collects the settings in my [dotfiles script](https://github.com/bepyan/dotfiles/blob/main/steps/macos.sh).
+
+This post is based on <mark>macOS 26</mark>. Many of these keys are undocumented, so some may not work on other versions.
+
+## Basic Usage
+
+macOS apps store settings per domain, and `defaults` reads and writes those values.
+
+```shell
+# defaults write <domain> <key> -<type> <value>
+defaults write com.apple.dock autohide -bool true
+
+# Read the current value
+defaults read com.apple.dock autohide
+```
+
+`NSGlobalDomain` (or `-g`) is the global domain every app reads.
+`-currentHost` targets settings that apply only to the current machine.
+
+If System Settings is open, it can overwrite the values you just wrote, so quit it before the script starts.
+
+```shell
+osascript -e 'tell application "System Settings" to quit'
+```
+
+Some settings **only take effect after logging out or restarting.**
+
+## Finder
+
+```shell
+# Quit Finder with ⌘Q
+defaults write com.apple.finder QuitMenuItem -bool true
+
+# Show all extensions, hidden files, the status bar, and the path bar
+defaults write NSGlobalDomain AppleShowAllExtensions -bool true
+defaults write com.apple.finder AppleShowAllFiles -bool true
+defaults write com.apple.finder ShowStatusBar -bool true
+defaults write com.apple.finder ShowPathbar -bool true
+
+# Show the full path in the window title
+defaults write com.apple.finder _FXShowPosixPathInTitle -bool true
+
+# Sort folders before files (including the desktop)
+defaults write com.apple.finder _FXSortFoldersFirstOnDesktop -bool true
+defaults write com.apple.finder _FXSortFoldersFirst -bool true
+
+# Default to list view
+defaults write com.apple.finder FXPreferredViewStyle -string Nlsv
+
+# Search the current folder by default
+defaults write com.apple.finder FXDefaultSearchScope -string "SCcf"
+
+# Disable animations
+defaults write com.apple.finder DisableAllAnimations -bool true
+
+# Open a folder immediately when dragging a file over it
+defaults write NSGlobalDomain com.apple.springing.enabled -bool true
+defaults write NSGlobalDomain com.apple.springing.delay -float 0
+
+# Don't create .DS_Store on network or USB volumes
+defaults write com.apple.desktopservices DSDontWriteNetworkStores -bool true
+defaults write com.apple.desktopservices DSDontWriteUSBStores -bool true
+```
+
+## Dock
+
+Hide the Dock automatically, and show it **without delay or animation** when the pointer reaches it.
+
+```shell
+defaults write com.apple.dock autohide-delay -float 0
+defaults write com.apple.dock autohide-time-modifier -float 0
+defaults write com.apple.dock autohide -bool true
+```
+
+## Date & Time
+
+Force the clock to 24-hour time.
+The user setting alone doesn't reach the login screen, so the same value also goes into the system preferences with admin rights.
+
+```shell
+defaults write NSGlobalDomain AppleICUForce24HourTime -bool true
+sudo defaults write /Library/Preferences/.GlobalPreferences AppleICUForce24HourTime -bool true
+```
+
+## Trackpad
+
+Drag windows and text with three fingers.
+
+```shell
+defaults write com.apple.AppleMultitouchTrackpad TrackpadThreeFingerDrag -bool true
+```
+
+## Keyboard
+
+### Typing a Backtick with the ₩ Key
+
+On the Korean input source, the key where the backtick usually sits types ₩.
+`~/Library/KeyBindings/DefaultKeyBinding.dict` holds **rules that replace a keystroke with other text**, so this key can type a backtick instead.
+
+```shell
+mkdir -p ~/Library/KeyBindings
+cat <<'EOF' > ~/Library/KeyBindings/DefaultKeyBinding.dict
+{
+  "₩" = ("insertText:", "`");
+  "~₩" = ("insertText:", "₩");
+}
+EOF
+```
+
+`~` stands for the Option key. When you need ₩, type ⌥₩.
+
+### Switching Input Sources with ⌘Space
+
+Once a Korean input source is added, Caps Lock switches between Korean and English.
+Turn that off, and use ⌘Space for **Select the previous input source** instead of Spotlight.
+
+First, make Caps Lock do nothing.
+The two numbers are key codes: the first is Caps Lock, the second is "no action".
+
+```shell
+defaults -currentHost write -g com.apple.keyboard.modifiermapping.0-0-0 -array \
+  '<dict><key>HIDKeyboardModifierMappingSrc</key><integer>30064771129</integer><key>HIDKeyboardModifierMappingDst</key><integer>30064771072</integer></dict>'
+```
+
+Next, turn off the Spotlight and Finder search shortcuts, and assign ⌘Space to the previous input source.
+
+```shell
+# Turn off Spotlight search (⌘Space)
+defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add 64 \
+  '<dict><key>enabled</key><false/><key>value</key><dict><key>parameters</key><array><integer>65535</integer><integer>49</integer><integer>1048576</integer></array><key>type</key><string>standard</string></dict></dict>'
+
+# Turn off the Finder search window (⌘⌥Space)
+defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add 65 \
+  '<dict><key>enabled</key><false/><key>value</key><dict><key>parameters</key><array><integer>65535</integer><integer>49</integer><integer>1572864</integer></array><key>type</key><string>standard</string></dict></dict>'
+
+# Select the previous input source with ⌘Space
+defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add 60 \
+  '<dict><key>enabled</key><true/><key>value</key><dict><key>parameters</key><array><integer>32</integer><integer>49</integer><integer>1048576</integer></array><key>type</key><string>standard</string></dict></dict>'
+
+# Apply the shortcuts without logging out
+/System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
+```
+
+System shortcuts are stored by number: 64 is Spotlight search, 65 is the Finder search window, and 60 is Select the previous input source.
+The three numbers are the character, the key code, and the modifier mask. 49 is Space, 1048576 is ⌘, and 1572864 is ⌘⌥.
+
+## Power
+
+Keep the system awake while it's on the power adapter.
+With the lid closed and an external monitor attached, the system would go to sleep once the monitor turned off, dropping remote connections.
+
+```shell
+sudo pmset -c sleep 0
+```
+
+`-c` applies the setting only on the power adapter. Battery behavior and display sleep stay the same.
+
+## Activity Monitor
+
+```shell
+# Show all processes
+defaults write com.apple.ActivityMonitor ShowCategory -int 0
+
+# Sort by CPU usage
+defaults write com.apple.ActivityMonitor SortColumn -string "CPUUsage"
+defaults write com.apple.ActivityMonitor SortDirection -int 0
+
+# Update every 2 seconds
+defaults write com.apple.ActivityMonitor UpdatePeriod -int 2
+```
+
+## Default Apps
+
+After installing Xcode, JSON files started opening in Xcode.
+[duti](https://github.com/moretension/duti), installed with Homebrew, **sets the default app per file type**, so JSON opens in Cursor.
+
+```shell
+app=/Applications/Cursor.app
+bundle_id=$(defaults read "$app/Contents/Info" CFBundleIdentifier)
+
+# Register the app with Launch Services
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f -R "$app"
+
+duti -s "$bundle_id" .json all
+duti -s "$bundle_id" .jsonc all
+duti -s "$bundle_id" public.json all
+```
+
+Set the Uniform Type Identifier (UTI) along with the extensions. `duti -x json` shows the current default app.
+
+## Privacy & Security
+
+```shell
+# Turn off search suggestions
+defaults write com.apple.lookup.shared LookupSuggestionsDisabled -bool true
+
+# Turn off the dialog shown when an app crashes
+defaults write com.apple.CrashReporter DialogType -string "none"
+```
+
+## References
+
+- https://macos-defaults.com
+- https://github.com/mathiasbynens/dotfiles
+- https://github.com/driesvints/dotfiles
+- https://grishy.dev/en/posts/macos-setup-2025

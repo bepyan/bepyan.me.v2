@@ -1,0 +1,146 @@
+---
+title: '웹에서 햅틱 효과 주기'
+description: 'Android는 Vibration API로, Vibration API가 없는 iOS는 숨은 switch와 label 오버레이로 모바일 웹 버튼에 햅틱을 줍니다.'
+date: 2026-12-10 16:40:00
+draft: false
+tags:
+  - haptic
+  - ios
+  - safari
+---
+
+import { HapticDemo, PageQr } from '~/components/examples/web-haptics';
+
+모바일 앱에서 버튼을 누를 때 **손끝에 짧은 진동이 옵니다.** 이것을 햅틱이라고 부르는데요. 눈으로 확인하기 전에 손이 먼저 눌렸다는 걸 알아채죠.
+
+모바일 웹에서도 이런 효과를 줄 수 없을까요?
+
+## Vibration API
+
+웹 표준에는 [`navigator.vibrate`](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/vibrate)가 있습니다. 진동 시간을 밀리초로 넘기면 됩니다.
+
+```js
+button.addEventListener('click', () => {
+  navigator.vibrate?.(15);
+});
+```
+
+배열을 넘기면 진동과 멈춤을 번갈아 지정할 수 있습니다. 아래는 30ms 울리고 60ms 쉰 뒤 40ms 울리는 두 번의 펄스입니다.
+
+```js
+navigator.vibrate([30, 60, 40]);
+```
+
+세기를 정하는 인자는 없습니다. 진동의 주기를 짧게 주어 세기를 흉내 낼 수 있습니다.
+
+오픈소스 [web-haptics](https://github.com/lochie/web-haptics)에서 다양한 프리셋을 참고해 볼 수 있습니다.
+
+```js title="web-haptics 프리셋 (일부)"
+// intensity(0~1)는 20ms 주기마다 진동을 켜 두는 비율이다
+const presets = {
+  selection: [{ duration: 8, intensity: 0.3 }],
+  light: [{ duration: 15, intensity: 0.4 }],
+  medium: [{ duration: 25, intensity: 0.7 }],
+  heavy: [{ duration: 35, intensity: 1 }],
+  success: [
+    { duration: 30, intensity: 0.5 },
+    { delay: 60, duration: 40, intensity: 1 },
+  ],
+  error: [
+    { duration: 40, intensity: 0.9 },
+    { delay: 40, duration: 40, intensity: 0.9 },
+    { delay: 40, duration: 40, intensity: 0.9 },
+  ],
+};
+```
+
+## iOS에서의 한계
+
+아쉽게도 iOS Safari는 Vibration API를 지원하지 않습니다. `navigator.vibrate` 자체가 없어서 위 코드는 iPhone에서 아무 일도 하지 않습니다.
+
+iOS에서 햅틱을 내려면 다른 길을 찾아야 합니다.
+
+## 대안 1: 숨은 switch 누르기
+
+iOS 18부터 `<input type="checkbox" switch>`를 토글하면 시스템 햅틱이 울립니다. 화면에 보이지 않는 switch를 두고, 버튼을 누를 때 스크립트로 switch를 누르면 됩니다.
+
+```html
+<label id="haptic" hidden>
+  <input type="checkbox" switch />
+</label>
+```
+
+```js
+button.addEventListener('click', () => {
+  document.getElementById('haptic').click();
+});
+```
+
+web-haptics도 iOS에서는 이 방식을 씁니다. switch를 반복해 토글하고, 그 간격을 좁히거나 넓혀 세기를 흉내 냅니다.
+
+그런데 iOS 26.5부터 이 방법으로는 햅틱이 울리지 않습니다. WebKit이 스크립트의 `click()`으로 켠 switch에서는 햅틱을 내지 않도록 [바뀌었기](https://github.com/WebKit/WebKit/pull/65327) 때문입니다. 이제는 사용자가 switch를 직접 눌러야 햅틱이 울립니다.
+
+## 대안 2: label로 탭 받기
+
+대안으로 사용자가 알게 모르게 switch를 직접 누르도록 우회할 수 있습니다. 버튼 위에 투명한 `<label>`을 덮으면 사용자의 탭이 label을 거쳐 숨은 switch로 넘어가 햅틱이 울립니다.
+
+```tsx title="haptic-overlay.tsx"
+// iPadOS는 데스크톱 UA(MacIntel)를 쓰므로 터치 지원으로 구분한다
+const isIOS =
+  /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+export function HapticOverlay() {
+  if (!isIOS) return null;
+  return (
+    <label
+      aria-hidden
+      className="absolute inset-0 z-1 touch-manipulation [-webkit-tap-highlight-color:transparent]"
+    >
+      <input
+        type="checkbox"
+        // @types/react에 switch 속성이 없다
+        {...{ switch: '' }}
+        tabIndex={-1}
+        className="invisible absolute m-0 size-px"
+        onClick={(e) => e.stopPropagation()}
+      />
+    </label>
+  );
+}
+```
+
+```tsx
+<button className="relative" onClick={save}>
+  저장
+  <HapticOverlay />
+</button>
+```
+
+몇 가지 챙길 점이 있습니다.
+
+- label이 버튼을 덮도록 버튼에 `position`을 줍니다.
+- label의 click과 label이 switch에 넘긴 click이 모두 버블링되어 `onClick`이 두 번 불립니다. switch의 click에서 `stopPropagation`을 호출합니다.
+- 버튼의 `::after`가 label을 가리면 탭이 switch에 닿지 않습니다. label에 `z-index`를 줍니다.
+- 네이티브 `<a>`는 label이 탭을 가져가 링크가 열리지 않습니다. switch의 click에서 가장 가까운 `<a href>`를 직접 엽니다.
+- 오버레이는 iOS에서만 그리고, 숨은 switch에는 `aria-hidden`과 `tabIndex={-1}`을 줍니다.
+
+다만 iOS는 탭 한 번에 햅틱이 한 번 울릴 뿐이라, 패턴이나 길이는 Android에서만 정할 수 있습니다.
+
+### 비교해 보기
+
+iPhone(iOS 26.5 이상)에서 두 버튼을 눌러 보세요. 대안 1은 햅틱이 울리지 않고, 대안 2는 햅틱이 울립니다. 아래 숫자로 두 버튼 모두 `onClick`이 한 번씩만 불리는 것도 확인할 수 있습니다.
+
+<div>
+  <HapticDemo client:only="react" labels={['대안 1', '대안 2']} />
+</div>
+
+<div>
+  <PageQr client:only="react" label="QR를 스캔해 버튼을 클릭해보세요." />
+</div>
+
+## 맺으면서
+
+여러모로 웹에서의 한계점을 많이 느낍니다. 그럼에도 햅틱이 주는 경험이 자연스럽기 때문에 도입할 가치가 있는 것 같습니다.
+
+전체 코드는 [데모 소스](https://github.com/bepyan/bepyan.me.v2/blob/main/src/components/examples/web-haptics.tsx)에서 볼 수 있습니다.

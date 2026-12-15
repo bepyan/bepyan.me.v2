@@ -1,0 +1,146 @@
+---
+title: 'Adding Haptic Feedback on the Web'
+description: 'Give mobile web buttons haptic feedback: the Vibration API on Android, and a hidden switch with a label overlay on iOS, which lacks it.'
+date: 2026-12-10 16:40:00
+draft: false
+tags:
+  - haptic
+  - ios
+  - safari
+---
+
+import { HapticDemo, PageQr } from '~/components/examples/web-haptics';
+
+When you press a button in a mobile app, **a short vibration reaches your fingertip.** This is called haptic feedback. Your hand knows the press registered before your eyes do.
+
+Can we get the same effect on the mobile web?
+
+## The Vibration API
+
+The web standard offers [`navigator.vibrate`](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/vibrate). Pass it a duration in milliseconds.
+
+```js
+button.addEventListener('click', () => {
+  navigator.vibrate?.(15);
+});
+```
+
+Passing an array alternates between vibrating and pausing. This one vibrates for 30ms, pauses for 60ms, then vibrates for 40ms: two pulses.
+
+```js
+navigator.vibrate([30, 60, 40]);
+```
+
+There's no argument for intensity, but you can fake it by switching the vibration on and off in short cycles.
+
+The open-source [web-haptics](https://github.com/lochie/web-haptics) has a range of presets worth borrowing.
+
+```js title="web-haptics presets (excerpt)"
+// intensity (0–1) is the share of each 20ms cycle the motor stays on
+const presets = {
+  selection: [{ duration: 8, intensity: 0.3 }],
+  light: [{ duration: 15, intensity: 0.4 }],
+  medium: [{ duration: 25, intensity: 0.7 }],
+  heavy: [{ duration: 35, intensity: 1 }],
+  success: [
+    { duration: 30, intensity: 0.5 },
+    { delay: 60, duration: 40, intensity: 1 },
+  ],
+  error: [
+    { duration: 40, intensity: 0.9 },
+    { delay: 40, duration: 40, intensity: 0.9 },
+    { delay: 40, duration: 40, intensity: 0.9 },
+  ],
+};
+```
+
+## The Limit on iOS
+
+Unfortunately, iOS Safari doesn't support the Vibration API. `navigator.vibrate` doesn't exist there, so the code above does nothing on an iPhone.
+
+Getting haptics on iOS takes another route.
+
+## Option 1: Click a Hidden Switch
+
+Since iOS 18, toggling an `<input type="checkbox" switch>` plays a system haptic. Keep a hidden switch on the page and click it from a script whenever a button is pressed.
+
+```html
+<label id="haptic" hidden>
+  <input type="checkbox" switch />
+</label>
+```
+
+```js
+button.addEventListener('click', () => {
+  document.getElementById('haptic').click();
+});
+```
+
+web-haptics uses this approach on iOS too. It toggles the switch repeatedly and fakes intensity by shortening or widening the gap between toggles.
+
+Starting with iOS 26.5, though, this no longer plays a haptic. WebKit [changed](https://github.com/WebKit/WebKit/pull/65327) switches so that toggling one with a scripted `click()` stays silent. Now the haptic only plays when the user presses the switch themselves.
+
+## Option 2: Let a Label Catch the Tap
+
+Instead, you can work around it so the user presses the switch directly without noticing. Cover the button with a transparent `<label>`, and the user's tap passes through the label to the hidden switch and plays the haptic.
+
+```tsx title="haptic-overlay.tsx"
+// iPadOS reports a desktop UA (MacIntel), so check for touch support
+const isIOS =
+  /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+export function HapticOverlay() {
+  if (!isIOS) return null;
+  return (
+    <label
+      aria-hidden
+      className="absolute inset-0 z-1 touch-manipulation [-webkit-tap-highlight-color:transparent]"
+    >
+      <input
+        type="checkbox"
+        // @types/react doesn't include the switch attribute
+        {...{ switch: '' }}
+        tabIndex={-1}
+        className="invisible absolute m-0 size-px"
+        onClick={(e) => e.stopPropagation()}
+      />
+    </label>
+  );
+}
+```
+
+```tsx
+<button className="relative" onClick={save}>
+  Save
+  <HapticOverlay />
+</button>
+```
+
+A few things to watch for:
+
+- Give the button a `position` so the label can cover it.
+- The label's click and the click it forwards to the switch both bubble up, calling `onClick` twice. Call `stopPropagation` on the switch's click.
+- If the button's `::after` covers the label, taps never reach the switch. Give the label a `z-index`.
+- On a native `<a>`, the label takes over the tap and the link never opens. Open the closest `<a href>` yourself from the switch's click.
+- Render the overlay only on iOS, and give the hidden switch `aria-hidden` and `tabIndex={-1}`.
+
+On iOS, though, one tap plays one haptic, so patterns and durations only work on Android.
+
+### Compare
+
+Press both buttons on an iPhone (iOS 26.5 or later). Option 1 plays no haptic, and option 2 does. The counters also show that each button calls `onClick` only once.
+
+<div>
+  <HapticDemo client:only="react" labels={['Option 1', 'Option 2']} />
+</div>
+
+<div>
+  <PageQr client:only="react" label="Scan the QR code and tap the buttons." />
+</div>
+
+## Wrapping Up
+
+The web runs into its limits in many ways. Even so, haptics make the experience feel natural, so I think they're worth adding.
+
+The full code is in the [demo source](https://github.com/bepyan/bepyan.me.v2/blob/main/src/components/examples/web-haptics.tsx).

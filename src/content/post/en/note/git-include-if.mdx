@@ -1,0 +1,71 @@
+---
+title: 'How to Keep Your Git Commit Identities Separate'
+description: 'Use includeIf to switch your commit identity by directory, so work and personal repositories never mix. It works in worktrees too.'
+date: 2026-12-15 22:06:36
+draft: false
+tags:
+  - git
+  - dotfiles
+---
+
+The global config holds only one identity, so when you work on company and personal repositories on the same machine, your commit identities mix easily.
+
+**Split your config by directory**, and where a repository lives decides which identity it uses.
+
+## Loading Config Conditionally
+
+With a `gitdir:` condition, Git's [includeIf](https://git-scm.com/docs/git-config#_conditional_includes) loads another config file only when the repository path matches the pattern.
+
+```ini title="~/.config/git/config"
+[user]
+	name = me
+	email = me@example.com
+
+[includeIf "gitdir:~/work/"]
+	path = ~/.config/git/work
+```
+
+```ini title="~/.config/git/work"
+[user]
+	name = me
+	email = me@company.example
+```
+
+Repositories under `~/work` use the work identity, and everything else uses the personal one.
+
+Git uses the value it reads last, so **put includeIf below the default identity.**
+The pattern **must end with `/`** to cover every subdirectory. Written as `gitdir:~/work`, it doesn't apply to `~/work/app`.
+
+## Checking Which Identity Applies
+
+Add `--show-origin` to see the file each value came from.
+
+```shell
+cd ~/work/app
+git config --show-origin user.email
+```
+
+```text
+file:/Users/me/.config/git/work	me@company.example
+```
+
+Run it in `~/work` itself, which isn't a repository, and the condition doesn't apply, so you get the default identity.
+
+## Why It Works in Worktrees
+
+A working directory created with `git worktree` commits with the same identity as the original repository, even when it lives somewhere else. That's because a worktree's `.git` is a file pointing inside the original repository.
+
+```shell
+cd ~/.worktrees/app-feature
+cat .git
+```
+
+```text
+gitdir: /Users/me/work/app/.git/worktrees/app-feature
+```
+
+The `gitdir:` condition **matches against this path**, so the work identity applies even when the worktree is outside `~/work`.
+
+## In Conclusion
+
+Any other setting that should differ by directory can be split the same way.

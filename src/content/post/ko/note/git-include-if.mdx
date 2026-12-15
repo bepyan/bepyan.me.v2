@@ -1,0 +1,71 @@
+---
+title: 'Git 커밋 계정이 섞이지 않는 방법'
+description: 'includeIf로 저장소가 놓인 폴더에 따라 커밋 계정을 자동으로 바꿉니다. worktree에서도 그대로 적용됩니다.'
+date: 2026-12-15 22:06:36
+draft: false
+tags:
+  - git
+  - dotfiles
+---
+
+전역 설정에는 계정을 하나만 둘 수 있어서, 회사 저장소와 개인 저장소를 한 컴퓨터에서 다루면 커밋 계정이 섞이기 쉽습니다.
+
+**디랙토리에 따라 설정 파일을 나눠 두면** 저장소 위치만으로 계정이 정해집니다.
+
+## 조건부로 설정 불러오기
+
+Git 설정의 [includeIf](https://git-scm.com/docs/git-config#_conditional_includes)에 `gitdir:` 조건을 쓰면, 저장소 경로가 패턴과 맞을 때만 다른 설정 파일을 불러옵니다.
+
+```ini title="~/.config/git/config"
+[user]
+	name = me
+	email = me@example.com
+
+[includeIf "gitdir:~/work/"]
+	path = ~/.config/git/work
+```
+
+```ini title="~/.config/git/work"
+[user]
+	name = me
+	email = me@company.example
+```
+
+`~/work` 아래 저장소는 회사 계정을, 나머지는 개인 계정을 씁니다.
+
+Git은 나중에 읽은 값을 쓰므로 **includeIf는 기본 계정보다 아래에 둬야** 합니다.
+패턴은 **`/`로 끝나야** 하위 디랙토리 전체에 적용됩니다. `gitdir:~/work`로 쓰면 `~/work/app`에는 적용되지 않습니다.
+
+## 적용 확인하기
+
+`--show-origin`을 붙이면 값을 불러온 파일도 함께 나옵니다.
+
+```shell
+cd ~/work/app
+git config --show-origin user.email
+```
+
+```text
+file:/Users/me/.config/git/work	me@company.example
+```
+
+저장소가 아닌 `~/work`에서 실행하면 조건이 적용되지 않아 기본 계정이 나옵니다.
+
+## worktree에서도 적용되는 이유
+
+`git worktree`로 만든 작업 디랙토리는 다른 경로에 있어도 원래 저장소와 같은 계정으로 커밋됩니다. worktree의 `.git`은 원래 저장소 안을 가리키는 파일이기 때문입니다.
+
+```shell
+cd ~/.worktrees/app-feature
+cat .git
+```
+
+```text
+gitdir: /Users/me/work/app/.git/worktrees/app-feature
+```
+
+`gitdir:` 조건은 **이 경로로 비교**하므로 worktree가 `~/work` 밖에 있어도 회사 계정이 적용됩니다.
+
+## 맺으면서
+
+계정 말고도 디랙토리마다 다르게 써야 하는 설정이 있다면 같은 방법으로 나눌 수 있습니다.

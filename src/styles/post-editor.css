@@ -1,3 +1,7 @@
+[data-post-editing] {
+  --pe-focus: oklch(74.6% 0.16 232.661deg);
+}
+
 [data-post-editing] :is(.mdx [data-src-range], main header h1) {
   cursor: text;
   border-radius: 4px;
@@ -5,7 +9,7 @@
 
 [data-post-editing] :is(.mdx [data-src-range], main header h1):hover,
 [data-pe-editing] {
-  outline: 2px solid oklch(74.6% 0.16 232.661deg);
+  outline: 2px solid var(--pe-focus);
   outline-offset: 4px;
 }
 
@@ -101,19 +105,30 @@
   position: relative;
 }
 
+[data-post-editing] .mdx [data-pe-editing]:has(.pe-code-info:focus) {
+  outline-color: var(--border);
+}
+
 .pe-code-info {
   position: absolute;
   right: 0;
-  bottom: calc(100% + 8px);
+  bottom: calc(100% + 10px);
   z-index: 4;
   width: min(100%, 24rem);
   padding: 2px 8px;
   font-family: var(--font-mono);
   font-size: 0.75rem;
+  line-height: 20px;
   color: var(--text-second);
   background: var(--page-background);
   border: 1px solid var(--border);
   border-radius: 6px;
+  outline: none;
+}
+
+.pe-code-info:focus {
+  outline: 2px solid var(--pe-focus);
+  outline-offset: -1px;
 }
 
 .pe-panel {

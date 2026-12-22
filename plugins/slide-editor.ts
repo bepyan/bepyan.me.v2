@@ -1,6 +1,5 @@
 import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
-import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
 
 import { parse } from '@astrojs/compiler-rs';
@@ -8,8 +7,9 @@ import { z } from 'astro/zod';
 import * as prettier from 'prettier';
 import type { Plugin } from 'vite';
 
+import { EditError, readJsonBody, useDevEndpoint } from './dev-endpoint';
+
 const ENDPOINT = '/__slides/edit';
-const MAX_BODY_BYTES = 64 * 1024;
 
 const payloadSchema = z.object({
   /** src/pages 기준 발표 자료 폴더. 예: slides/<slug>, en/slides/<slug> */
@@ -38,15 +38,6 @@ interface AstNode {
       value?: { type: string; value?: unknown } | null;
     }[];
   };
-}
-
-class EditError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-  }
 }
 
 const getTagName = (node: AstNode) => {
@@ -227,62 +218,15 @@ const applyEdit = async (root: string, payload: Payload) => {
   await writeFile(file, formatted);
 };
 
-const readBody = (req: IncomingMessage) =>
-  new Promise<string>((resolve, reject) => {
-    const chunks: Buffer[] = [];
-    let size = 0;
-    req.on('data', (chunk: Buffer) => {
-      size += chunk.length;
-      if (size > MAX_BODY_BYTES) {
-        // 연결을 끊지 않고 나머지 본문을 버려야 413 응답이 전달된다.
-        req.removeAllListeners('data');
-        req.resume();
-        reject(new EditError(413, '요청이 너무 큽니다.'));
-        return;
-      }
-      chunks.push(chunk);
-    });
-    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
-    req.on('error', reject);
-  });
-
-const sendJson = (res: ServerResponse, status: number, body: object) => {
-  res.statusCode = status;
-  res.setHeader('Content-Type', 'application/json');
-  res.end(JSON.stringify(body));
-};
-
 export function slideEditor(): Plugin {
   return {
     name: 'slide-editor',
     apply: 'serve',
     configureServer(server) {
-      server.middlewares.use(ENDPOINT, async (req, res) => {
-        try {
-          if (req.method !== 'POST')
-            throw new EditError(405, 'POST만 받습니다.');
-          // JSON만 받아 다른 origin의 단순 요청(form 등)을 막는다.
-          if (!req.headers['content-type']?.startsWith('application/json')) {
-            throw new EditError(415, 'JSON만 받습니다.');
-          }
-          const parsed = payloadSchema.safeParse(
-            JSON.parse(await readBody(req)),
-          );
-          if (!parsed.success) throw new EditError(400, '잘못된 요청입니다.');
-          await applyEdit(server.config.root, parsed.data);
-          sendJson(res, 200, { ok: true });
-        } catch (error: unknown) {
-          if (error instanceof EditError) {
-            sendJson(res, error.status, { ok: false, error: error.message });
-            return;
-          }
-          if (error instanceof SyntaxError) {
-            sendJson(res, 400, { ok: false, error: '잘못된 JSON입니다.' });
-            return;
-          }
-          server.config.logger.error(`[slide-editor] ${String(error)}`);
-          sendJson(res, 500, { ok: false, error: '저장하지 못했습니다.' });
-        }
+      useDevEndpoint(server, ENDPOINT, async (req) => {
+        const parsed = payloadSchema.safeParse(await readJsonBody(req));
+        if (!parsed.success) throw new EditError(400, '잘못된 요청입니다.');
+        await applyEdit(server.config.root, parsed.data);
       });
     },
   };

@@ -3,7 +3,11 @@ import { POSITIONED } from './source-range';
 const POSITION_ATTRIBUTES = ['data-src-range', 'data-src-block'];
 // Astro dev 툴바가 읽은 뒤 화면에서 지운다
 const TOOLBAR_ATTRIBUTES = ['data-astro-source-file', 'data-astro-source-loc'];
-const HYDRATION_ATTRIBUTES = ['ssr', 'client-render-time'];
+const HYDRATION_ATTRIBUTES = [
+  'ssr',
+  'client-render-time',
+  'server-render-time',
+];
 const RUNTIME_CLASSES = ['medium-zoom-image', 'loaded', 'copied'];
 
 const getKey = (node: Node) => {

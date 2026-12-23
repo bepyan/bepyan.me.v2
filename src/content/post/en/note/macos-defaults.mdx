@@ -139,6 +139,26 @@ defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add 60 \
 /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
 ```
 
+### Typing a Backtick with the ₩ Key
+
+With a Korean input source active, the backtick key types ₩ instead of a backtick.
+To change this, create a **key bindings file** instead of using `defaults`.
+
+```shell
+mkdir -p "$HOME/Library/KeyBindings"
+cat <<'EOF' > "$HOME/Library/KeyBindings/DefaultKeyBinding.dict"
+{
+  "₩" = ("insertText:", "`");
+  "~₩" = ("insertText:", "₩");
+}
+EOF
+```
+
+`~` stands for the ⌥ key. When you need ₩, press ⌥₩.
+
+If you already have a key bindings file, add only the two middle lines so you don't overwrite it.
+The change **takes effect after you restart the app**, and it may not work in apps that don't use the standard macOS text input.
+
 ## Activity Monitor
 
 ```shell

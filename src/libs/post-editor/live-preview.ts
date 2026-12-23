@@ -2,6 +2,12 @@ import { ensureSyntaxTree, syntaxTree } from '@codemirror/language';
 import { type EditorState, type Range, StateField } from '@codemirror/state';
 import { Decoration, EditorView, WidgetType } from '@codemirror/view';
 
+import {
+  addSmartPunctuation,
+  getCharKind,
+  type VisibleChar,
+} from './smart-punctuation';
+
 export type BlockKind = 'text' | 'heading' | 'list' | 'quote' | 'cell';
 
 type SyntaxNode = ReturnType<typeof syntaxTree>['topNode'];
@@ -72,6 +78,8 @@ const isTouched = (state: EditorState, from: number, to: number) =>
     (range) => range.from <= to && range.to >= from && !state.readOnly,
   );
 
+const pick = ({ from, to }: SyntaxNode) => ({ from, to });
+
 const getChildren = (node: SyntaxNode) => {
   const children: SyntaxNode[] = [];
   for (let child = node.firstChild; child; child = child.nextSibling) {
@@ -97,86 +105,15 @@ const EMPTY_EXPRESSION = /\{(?:\/\*[\s\S]*?\*\/)?\}/g;
 // Lezer는 localhost처럼 점이 없는 주소를 자동 링크로 해석하지 않는다
 const BARE_URL = /https?:\/\/[^\s<]*[^\s<.,:;!?'")]/g;
 
-type CharKind = 'word' | 'space' | 'punctuation' | 'code';
-
-const getCharKind = (char: string): CharKind => {
-  if (/\s/.test(char)) return 'space';
-  return /[\p{L}\p{N}\p{M}]/u.test(char) ? 'word' : 'punctuation';
-};
-
-/** remark-smartypants의 기본 규칙과 같은 방향으로 따옴표를 고른다. */
-const getSmartQuote = (
-  quote: string,
-  previous: CharKind | undefined,
-  next: CharKind | undefined,
-  afterNext: CharKind | undefined,
-) => {
-  const [open, close] = quote === '"' ? '“”' : '‘’';
-  if (next === 'punctuation' && afterNext !== 'word') return close;
-  if ((previous === 'space' || previous === 'punctuation') && next === 'word') {
-    return open;
-  }
-  if (previous === 'word' || previous === 'code') return close;
-  return !next || next === 'space' ? close : open;
-};
-
-interface VisibleChar {
-  char: string;
-  pos: number;
-  kind: CharKind;
+interface ListLine {
+  left: string;
+  marker?: string;
+  hideTo: number;
+  isItem: boolean;
 }
 
-const addSmartPunctuation = (
-  state: EditorState,
-  chars: VisibleChar[],
-  replace: (from: number, to: number, text: string) => void,
-) => {
-  for (let i = 0; i < chars.length; i++) {
-    const { char, pos, kind } = chars[i];
-    if (kind !== 'punctuation') continue;
-    if (char === "'" && chars[i + 1]?.char === "'") {
-      replace(pos, pos + 2, '”');
-      i++;
-      continue;
-    }
-    const isSentenceEnd = /[.?!]/.test(chars[i - 1]?.char ?? '');
-    if (char === '"' && isSentenceEnd) {
-      replace(pos, pos + 1, '”');
-      continue;
-    }
-    if (char === '"' || char === "'") {
-      replace(
-        pos,
-        pos + 1,
-        getSmartQuote(
-          char,
-          chars[i - 1]?.kind,
-          chars[i + 1]?.kind,
-          chars[i + 2]?.kind,
-        ),
-      );
-      continue;
-    }
-    if (char !== '.' && char !== '-') continue;
-    let length = 1;
-    while (
-      chars[i + length]?.char === char &&
-      chars[i + length].pos === pos + length &&
-      chars[i + length].kind === 'punctuation'
-    ) {
-      length++;
-    }
-    if (char === '.' && length >= 3) replace(pos, pos + length, '…');
-    if (char === '-' && length === 2) replace(pos, pos + length, '—');
-    i += length - 1;
-  }
-};
-
 const getListLines = (state: EditorState, root: SyntaxNode) => {
-  const lines = new Map<
-    number,
-    { left: string; marker?: string; hideTo: number; isItem: boolean }
-  >();
+  const lines = new Map<number, ListLine>();
   const isTopOrdered = root.name === 'OrderedList';
 
   const walk = (
@@ -233,6 +170,32 @@ const getListLines = (state: EditorState, root: SyntaxNode) => {
   };
   walk(root, 0, '0px', { value: 0 });
   return { lines, isTopOrdered };
+};
+
+const decorateList = (state: EditorState, root: SyntaxNode) => {
+  const { lines, isTopOrdered } = getListLines(state, root);
+  const isLoose = [...lines.keys()].some(
+    (pos) => !state.doc.lineAt(pos).text.trim(),
+  );
+  return [...lines].map(([pos, { left, marker, hideTo, isItem }]) => {
+    const line = state.doc.lineAt(pos);
+    const classes = ['pe-list-line'];
+    if (!isTopOrdered) classes.push('pe-unordered');
+    if (isItem) classes.push(isTopOrdered ? 'pe-ordered' : 'pe-bullet');
+    if (isItem && !isTopOrdered && pos > 0) classes.push('pe-spaced');
+    if (!line.text.trim() && !isTopOrdered) classes.push('pe-gap');
+    if (isLoose && !isTopOrdered && line.to === state.doc.length) {
+      classes.push('pe-loose-end');
+    }
+    const decoration = Decoration.line({
+      class: classes.join(' '),
+      attributes: {
+        style: `--pe-left: calc(${left}); --pe-marker: ${marker && !isTopOrdered ? marker : 'none'}`,
+        ...(marker && isTopOrdered && { 'data-marker': marker }),
+      },
+    });
+    return { pos, hideTo, decoration };
+  });
 };
 
 const buildDecorations = (
@@ -431,29 +394,8 @@ const buildDecorations = (
   if (kind === 'list') {
     const root = tree.topNode.firstChild;
     if (root?.name === 'BulletList' || root?.name === 'OrderedList') {
-      const { lines, isTopOrdered } = getListLines(state, root);
-      const isLoose = [...lines.keys()].some(
-        (pos) => !state.doc.lineAt(pos).text.trim(),
-      );
-      for (const [pos, { left, marker, hideTo, isItem }] of lines) {
-        const line = state.doc.lineAt(pos);
-        const classes = ['pe-list-line'];
-        if (!isTopOrdered) classes.push('pe-unordered');
-        if (isItem) classes.push(isTopOrdered ? 'pe-ordered' : 'pe-bullet');
-        if (isItem && !isTopOrdered && pos > 0) classes.push('pe-spaced');
-        if (!line.text.trim() && !isTopOrdered) classes.push('pe-gap');
-        if (isLoose && !isTopOrdered && line.to === state.doc.length) {
-          classes.push('pe-loose-end');
-        }
-        ranges.push(
-          Decoration.line({
-            class: classes.join(' '),
-            attributes: {
-              style: `--pe-left: calc(${left}); --pe-marker: ${marker && !isTopOrdered ? marker : 'none'}`,
-              ...(marker && isTopOrdered && { 'data-marker': marker }),
-            },
-          }).range(pos),
-        );
+      for (const { pos, hideTo, decoration } of decorateList(state, root)) {
+        ranges.push(decoration.range(pos));
         hidePrefix(pos, hideTo);
         opaque.push({ from: pos, to: hideTo, isCode: false });
       }
@@ -478,7 +420,7 @@ const buildDecorations = (
     chars.push({ char, pos, kind: getCharKind(char) });
     pos += char.length;
   }
-  addSmartPunctuation(state, chars, (from, to, replacement) => {
+  addSmartPunctuation(chars, (from, to, replacement) => {
     if (isTouched(state, from, to)) return;
     ranges.push(
       Decoration.replace({ widget: new TextWidget(replacement) }).range(
@@ -493,8 +435,6 @@ const buildDecorations = (
     atomic: Decoration.set(atomic, true),
   };
 };
-
-const pick = ({ from, to }: SyntaxNode) => ({ from, to });
 
 /** 문서는 원본 마크다운 그대로 두고 보이는 모양만 최종 화면에 맞춘다. */
 export const livePreview = (options: LivePreviewOptions) =>

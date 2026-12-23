@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
+import type { z } from 'astro/zod';
 import type { ViteDevServer } from 'vite';
 
 const MAX_BODY_BYTES = 64 * 1024;
@@ -32,13 +33,18 @@ const readBody = (req: IncomingMessage) =>
     req.on('error', reject);
   });
 
-export const readJsonBody = async (req: IncomingMessage): Promise<unknown> => {
+export const parseJsonBody = async <T extends z.ZodType>(
+  req: IncomingMessage,
+  schema: T,
+): Promise<z.infer<T>> => {
   if (req.method !== 'POST') throw new EditError(405, 'POST만 받습니다.');
   // JSON만 받아 다른 origin의 단순 요청(form 등)을 막는다.
   if (!req.headers['content-type']?.startsWith('application/json')) {
     throw new EditError(415, 'JSON만 받습니다.');
   }
-  return JSON.parse(await readBody(req));
+  const parsed = schema.safeParse(JSON.parse(await readBody(req)));
+  if (!parsed.success) throw new EditError(400, '잘못된 요청입니다.');
+  return parsed.data;
 };
 
 const sendJson = (res: ServerResponse, status: number, body: object) => {

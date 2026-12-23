@@ -5,7 +5,7 @@ import { compile } from '@mdx-js/mdx';
 import { z } from 'astro/zod';
 import type { Plugin } from 'vite';
 
-import { EditError, readJsonBody, useDevEndpoint } from './dev-endpoint';
+import { EditError, parseJsonBody, useDevEndpoint } from './dev-endpoint';
 
 const POST_DIR = 'src/content/post';
 
@@ -34,10 +34,17 @@ const historySchema = z.object({
   action: z.enum(['undo', 'redo']),
 });
 
-type Payload = z.infer<typeof payloadSchema>;
-type BlockPayload = Extract<Payload, { type: 'block' }>;
-type TitlePayload = Extract<Payload, { type: 'title' }>;
-type HistoryPayload = z.infer<typeof historySchema>;
+export type EditPayload = z.infer<typeof payloadSchema>;
+type BlockPayload = Extract<EditPayload, { type: 'block' }>;
+type TitlePayload = Extract<EditPayload, { type: 'title' }>;
+export type HistoryPayload = z.infer<typeof historySchema>;
+
+export interface PostSource {
+  source: string;
+  title?: string;
+  canUndo: boolean;
+  canRedo: boolean;
+}
 
 interface Change {
   before: string;
@@ -87,7 +94,7 @@ const findTitle = (source: string) => {
   };
 };
 
-const describePost = (file: string, source: string) => {
+const describePost = (file: string, source: string): PostSource => {
   const { undo, redo } = getHistory(file);
   return {
     source,
@@ -136,7 +143,7 @@ const assertCompiles = async (source: string) => {
   }
 };
 
-const applyEdit = async (root: string, payload: Payload) => {
+const applyEdit = async (root: string, payload: EditPayload) => {
   const file = resolvePost(root, payload.file);
   const source = await readPost(file);
   const edited =
@@ -185,14 +192,10 @@ export function postEditor(): Plugin {
         return describePost(file, await readPost(file));
       });
       useDevEndpoint(server, '/__post/edit', async (req) => {
-        const parsed = payloadSchema.safeParse(await readJsonBody(req));
-        if (!parsed.success) throw new EditError(400, '잘못된 요청입니다.');
-        return applyEdit(root, parsed.data);
+        return applyEdit(root, await parseJsonBody(req, payloadSchema));
       });
       useDevEndpoint(server, '/__post/history', async (req) => {
-        const parsed = historySchema.safeParse(await readJsonBody(req));
-        if (!parsed.success) throw new EditError(400, '잘못된 요청입니다.');
-        return moveHistory(root, parsed.data);
+        return moveHistory(root, await parseJsonBody(req, historySchema));
       });
     },
   };

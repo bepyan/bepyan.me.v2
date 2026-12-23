@@ -1,10 +1,15 @@
 import '~/styles/post-editor.css';
 
 import { redo, redoDepth, undo, undoDepth } from '@codemirror/commands';
-import type { EditorView } from '@codemirror/view';
 
+import type {
+  EditPayload,
+  HistoryPayload,
+  PostSource,
+} from '../../../plugins/post-editor';
 import { createPanel } from './panel';
-import { createEditorView, type EditorKind, setReadOnly } from './view';
+import { createSession, type Session } from './session';
+import type { EditorKind } from './view';
 
 const ACTIVE_KEY = 'post-editor:active';
 const DRAFT_KEY = 'post-editor:draft';
@@ -12,31 +17,7 @@ const EDIT_ROUTE = '/__post/edit';
 const RELOAD_FALLBACK_MS = 2000;
 const RANGE = '[data-src-range]';
 
-interface PostSource {
-  source: string;
-  title?: string;
-  canUndo: boolean;
-  canRedo: boolean;
-}
-
 type EditResponse = ({ ok: true } & PostSource) | { ok: false; error: string };
-
-interface CodeParts {
-  open: string;
-  info: string;
-  code: string;
-  close: string;
-}
-
-interface Session {
-  el: HTMLElement;
-  kind: EditorKind;
-  expected: string;
-  view: EditorView;
-  getText: () => string;
-  setLocked: (isLocked: boolean) => void;
-  restore: () => void;
-}
 
 interface Draft {
   file: string;
@@ -79,46 +60,6 @@ const getKind = (el: HTMLElement): EditorKind => {
   }
 };
 
-const parseCode = (source: string): CodeParts | undefined => {
-  const match = source.match(
-    /^((`{3,}|~{3,})[ \t]*)([^\n]*)\n(?:([\s\S]*)\n)?([ \t]*\2[`~]*)$/,
-  );
-  if (!match) return undefined;
-  return {
-    open: match[1],
-    info: match[3],
-    code: match[4] ?? '',
-    close: match[5],
-  };
-};
-
-/** 본문에 바깥 펜스를 닫는 줄이 있으면 펜스를 그보다 길게 늘린다. */
-const formatCode = ({ open, info, code, close }: CodeParts) => {
-  const marker = open.trimEnd();
-  const closers = code.matchAll(/^ {0,3}(`{3,}|~{3,})[ \t]*$/gm);
-  const longest = Math.max(
-    0,
-    ...[...closers]
-      .map((match) => match[1])
-      .filter((fence) => fence[0] === marker[0])
-      .map((fence) => fence.length),
-  );
-  const body = code ? `${code}\n` : '';
-  if (longest < marker.length) return `${open}${info}\n${body}${close}`;
-  const fence = marker[0].repeat(longest + 1);
-  return `${fence}${open.slice(marker.length)}${info}\n${body}${fence}`;
-};
-
-const createInfoInput = (value: string) => {
-  const input = document.createElement('input');
-  input.className = 'pe-code-info';
-  input.value = value;
-  input.placeholder = '언어 title="파일 이름"';
-  input.setAttribute('aria-label', '코드 블록 언어와 옵션');
-  input.spellcheck = false;
-  return input;
-};
-
 export const initPostEditor = async (): Promise<void> => {
   const article = document.querySelector<HTMLElement>('[data-src-file]');
   const file = article?.dataset.srcFile;
@@ -140,14 +81,14 @@ export const initPostEditor = async (): Promise<void> => {
 
   const send = async (
     route: string,
-    body: Record<string, unknown>,
+    body: EditPayload | HistoryPayload,
   ): Promise<EditResponse> => {
     panel.setBusy(true);
     try {
       const res = await fetch(route, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ file, ...body }),
+        body: JSON.stringify(body),
       });
       return (await res.json()) as EditResponse;
     } catch {
@@ -171,22 +112,28 @@ export const initPostEditor = async (): Promise<void> => {
     panel.hideError();
   };
 
-  const saveTitle = async (expected: string, text: string) => {
-    const result = await send(EDIT_ROUTE, { type: 'title', expected, text });
+  const saveTitle = async ({ expected }: Session, text: string) => {
+    const result = await send(EDIT_ROUTE, {
+      type: 'title',
+      file,
+      expected,
+      text,
+    });
     if (result.ok) accept(result, 0);
     else panel.showError(result.error);
     return result.ok;
   };
 
-  const saveBlock = async (el: HTMLElement, expected: string, text: string) => {
+  const saveBlock = async ({ el, kind, expected }: Session, text: string) => {
     const { start, end } = getRange(el);
     const result = await send(EDIT_ROUTE, {
       type: 'block',
+      file,
       start,
       end,
       expected,
       text,
-      isCell: getKind(el) === 'cell',
+      isCell: kind === 'cell',
     });
     if (result.ok) {
       accept(result, end);
@@ -270,8 +217,8 @@ export const initPostEditor = async (): Promise<void> => {
     target.setLocked(true);
     const isSaved = await enqueue(() =>
       target.kind === 'title'
-        ? saveTitle(target.expected, text)
-        : saveBlock(target.el, target.expected, text),
+        ? saveTitle(target, text)
+        : saveBlock(target, text),
     );
     if (isSaved) {
       close(target, false);
@@ -299,26 +246,11 @@ export const initPostEditor = async (): Promise<void> => {
       kind === 'title' ? current.title : current.source.slice(start, end);
     if (!expected) return undefined;
 
-    const text = initial?.text ?? expected;
-    const parts = kind === 'code' ? parseCode(text) : undefined;
-    if (kind === 'code' && !parts) return undefined;
-
-    const host =
-      kind === 'code' ? el.querySelector<HTMLElement>('pre > code')! : el;
-    const images = [
-      ...host.querySelectorAll<HTMLElement>('figure, img:not(figure img)'),
-    ];
-    const original = document.createDocumentFragment();
-    original.append(...host.childNodes);
-
-    const info = parts && createInfoInput(parts.info);
-    if (info) el.prepend(info);
-
-    const view = createEditorView({
-      parent: host,
-      doc: parts?.code ?? text,
+    const opened = createSession({
+      el,
       kind,
-      images,
+      expected,
+      text: initial?.text ?? expected,
       onSave: () => void commit(),
       onCancel: cancel,
       onChange: () => {
@@ -326,65 +258,10 @@ export const initPostEditor = async (): Promise<void> => {
         syncHistory();
       },
     });
+    if (!opened) return undefined;
 
-    const getText = () => {
-      const doc = view.state.doc.toString();
-      if (parts) {
-        return formatCode({ ...parts, info: info!.value.trim(), code: doc });
-      }
-      if (kind === 'cell') return doc.trim().replace(/(?<!\\)\|/g, '\\|');
-      return doc.trim() ? doc.replace(/\s+$/, '') : '';
-    };
-
-    const listeners = new AbortController();
-    const { signal } = listeners;
-    el.addEventListener('keydown', (e) => e.stopPropagation(), { signal });
-    el.addEventListener(
-      'focusout',
-      (e) => {
-        if (!document.hasFocus()) return;
-        if (e.relatedTarget && el.contains(e.relatedTarget as Node)) return;
-        void commit();
-      },
-      { signal },
-    );
-    info?.addEventListener(
-      'input',
-      () => {
-        storeDraft();
-        syncHistory();
-      },
-      { signal },
-    );
-    info?.addEventListener(
-      'keydown',
-      (e) => {
-        if (e.isComposing) return;
-        if (e.key === 'Enter') void commit();
-        if (e.key === 'Escape') cancel();
-      },
-      { signal },
-    );
-
-    el.dataset.peEditing = kind;
-    session = {
-      el,
-      kind,
-      expected,
-      view,
-      getText,
-      setLocked: (isLocked) => {
-        setReadOnly(view, isLocked);
-        if (info) info.readOnly = isLocked;
-      },
-      restore: () => {
-        listeners.abort();
-        view.destroy();
-        info?.remove();
-        host.replaceChildren(original);
-        el.removeAttribute('data-pe-editing');
-      },
-    };
+    session = opened;
+    const { view } = opened;
     if (initial) {
       view.dispatch({
         selection: {
@@ -393,7 +270,7 @@ export const initPostEditor = async (): Promise<void> => {
       });
     }
     view.focus();
-    return session;
+    return opened;
   };
 
   let openRequest = 0;
@@ -426,7 +303,9 @@ export const initPostEditor = async (): Promise<void> => {
       if (action === 'redo' && hasUnsavedText()) return;
       if (!(await commit())) return;
     }
-    const result = await enqueue(() => send('/__post/history', { action }));
+    const result = await enqueue(() =>
+      send('/__post/history', { file, action }),
+    );
     if (!result.ok) {
       panel.showError(result.error);
       return;
@@ -513,23 +392,21 @@ export const initPostEditor = async (): Promise<void> => {
         : blocks.find((block) => getRange(block).start === draft.start);
     const source =
       draft.start === null ? current.title : original && readSource(original);
-    if (original && source === draft.expected) {
-      open(original, draft);
+    let target = source === draft.expected ? original : undefined;
+    if (!target) {
+      if (source === draft.text || draft.text === draft.expected) return;
+      // 앞부분이 바뀌어 위치만 밀렸으면 원문이 같은 유일한 블록에서 이어 간다
+      const moved = blocks.filter(
+        (block) => readSource(block) === draft.expected,
+      );
+      if (draft.start !== null && moved.length === 1) target = moved[0];
+    }
+    if (target) {
+      open(target, draft);
       storeDraft();
       return;
     }
-    if (source === draft.text || draft.text === draft.expected) return;
 
-    // 앞부분이 바뀌어 위치만 밀렸으면 원문이 같은 유일한 블록에서 이어 간다
-    const moved =
-      draft.start === null
-        ? []
-        : blocks.filter((block) => readSource(block) === draft.expected);
-    if (moved.length === 1) {
-      open(moved[0], draft);
-      storeDraft();
-      return;
-    }
     const previous = sessionStorage.getItem(lostDraftKey);
     const text = previous ? `${previous}\n\n${draft.text}` : draft.text;
     sessionStorage.setItem(lostDraftKey, text);

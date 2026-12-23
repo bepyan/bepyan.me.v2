@@ -7,7 +7,7 @@ import { z } from 'astro/zod';
 import * as prettier from 'prettier';
 import type { Plugin } from 'vite';
 
-import { EditError, readJsonBody, useDevEndpoint } from './dev-endpoint';
+import { EditError, parseJsonBody, useDevEndpoint } from './dev-endpoint';
 
 const ENDPOINT = '/__slides/edit';
 
@@ -224,9 +224,8 @@ export function slideEditor(): Plugin {
     apply: 'serve',
     configureServer(server) {
       useDevEndpoint(server, ENDPOINT, async (req) => {
-        const parsed = payloadSchema.safeParse(await readJsonBody(req));
-        if (!parsed.success) throw new EditError(400, '잘못된 요청입니다.');
-        await applyEdit(server.config.root, parsed.data);
+        const payload = await parseJsonBody(req, payloadSchema);
+        await applyEdit(server.config.root, payload);
       });
     },
   };

@@ -361,7 +361,12 @@ export const initPostEditor = async (): Promise<void> => {
     'keydown',
     (e) => {
       if (!(e.metaKey || e.ctrlKey)) return;
-      if (e.code === 'KeyE' && e.altKey) {
+      // Ctrl+E는 macOS에서 줄 끝으로 이동하는 키다
+      const isToggle =
+        e.code === 'KeyE' &&
+        e.metaKey &&
+        !(e.ctrlKey || e.altKey || e.shiftKey);
+      if (isToggle) {
         void toggle();
       } else if (e.code === 'KeyZ' && isActive && !session && !isTyping(e)) {
         void moveHistory(e.shiftKey ? 'redo' : 'undo');

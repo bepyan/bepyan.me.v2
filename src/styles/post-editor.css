@@ -186,6 +186,41 @@
   opacity: 1;
 }
 
+.pe-tooltip {
+  position: fixed;
+  inset: auto;
+  padding: 4px 8px;
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--page-background);
+  white-space: nowrap;
+  pointer-events: none;
+  background: var(--text-body);
+  border: 0;
+  border-radius: 6px;
+  transition:
+    opacity 125ms ease-out,
+    scale 125ms ease-out;
+
+  @starting-style {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+
+.pe-tooltip[data-instant] {
+  transition: none;
+}
+
+.pe-tooltip kbd {
+  margin-left: 6px;
+  font-family: inherit;
+  letter-spacing: 0.05em;
+  opacity: 0.65;
+}
+
 .pe-panel {
   --pe-surface: var(--page-background);
   --pe-hover: var(--gray-100);
@@ -291,13 +326,13 @@
 }
 
 .pe-trigger:hover,
-.pe-action:hover,
+.pe-action:not([aria-disabled='true']):hover,
 [data-active] .pe-trigger {
   color: var(--text-body);
 }
 
 .pe-trigger:hover::before,
-.pe-action:hover::before,
+.pe-action:not([aria-disabled='true']):hover::before,
 [data-active] .pe-trigger::before {
   background: var(--pe-hover);
 }
@@ -307,7 +342,7 @@
 }
 
 .pe-trigger:active,
-.pe-action:active {
+.pe-action:not([aria-disabled='true']):active {
   transform: scale(0.96);
 }
 
@@ -316,8 +351,8 @@
   box-shadow: inset 0 0 0 2px var(--gray-300);
 }
 
-.pe-action:disabled {
-  pointer-events: none;
+.pe-action[aria-disabled='true'] {
+  cursor: default;
   opacity: 0.35;
 }
 
@@ -408,6 +443,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .pe-tooltip,
   .pe-panel * {
     transition: none;
     animation: none;

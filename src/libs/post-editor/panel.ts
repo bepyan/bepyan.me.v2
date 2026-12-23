@@ -1,5 +1,6 @@
 import { enableCornerDrag } from './corner-drag';
 import { keepEditorFocus } from './keep-editor-focus';
+import { attachTooltip } from './tooltip';
 
 export interface Panel {
   setActive: (isActive: boolean) => void;
@@ -85,8 +86,15 @@ export const createPanel = ({
   keepEditorFocus(bar);
   root.addEventListener('keydown', (e) => e.stopPropagation());
   trigger.addEventListener('click', onToggle);
-  undo.addEventListener('click', onUndo);
-  redo.addEventListener('click', onRedo);
+  undo.addEventListener('click', () => {
+    if (undo.ariaDisabled !== 'true') onUndo();
+  });
+  redo.addEventListener('click', () => {
+    if (redo.ariaDisabled !== 'true') onRedo();
+  });
+  attachTooltip(trigger, ['⌘E']);
+  attachTooltip(undo, ['⌘Z']);
+  attachTooltip(redo, ['⌘⇧Z']);
   lost.querySelector('button')!.addEventListener('click', () => {
     lost.hidden = true;
     onDismissLostDraft();
@@ -99,8 +107,9 @@ export const createPanel = ({
     setActive,
     setBusy: (isBusy) => trigger.toggleAttribute('data-busy', isBusy),
     setHistory: ({ canUndo, canRedo }) => {
-      undo.disabled = !canUndo;
-      redo.disabled = !canRedo;
+      // disabled로 막으면 hover를 받지 못해 툴팁을 띄울 수 없다
+      undo.ariaDisabled = String(!canUndo);
+      redo.ariaDisabled = String(!canRedo);
     },
     showError: (message) => {
       clearTimeout(timer);

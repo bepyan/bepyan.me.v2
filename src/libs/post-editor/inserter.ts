@@ -1,5 +1,6 @@
 import { findSlotAt, type Slot } from './block-gap';
 import { keepEditorFocus } from './keep-editor-focus';
+import { attachTooltip } from './tooltip';
 
 interface Inserter {
   hide: () => void;
@@ -25,7 +26,7 @@ export const createInserter = ({
   root.className = 'pe-inserter';
   root.hidden = true;
   root.innerHTML = `
-    <button type="button" aria-label="여기에 블록 추가" title="블록 추가 (편집 중 ⌘⇧Enter)">
+    <button type="button" aria-label="블록 추가">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
     </button>`;
   const button = root.querySelector('button')!;
@@ -62,6 +63,7 @@ export const createInserter = ({
   window.addEventListener('pointermove', update, { passive: true });
   window.addEventListener('scroll', hide, { passive: true });
   keepEditorFocus(button);
+  attachTooltip(button, ['⌘⇧Enter']);
   button.addEventListener('click', () => {
     if (slot) onInsert(slot);
     hide();

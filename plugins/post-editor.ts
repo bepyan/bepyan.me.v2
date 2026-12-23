@@ -5,7 +5,11 @@ import { compile } from '@mdx-js/mdx';
 import { z } from 'astro/zod';
 import type { Plugin } from 'vite';
 
-import { FRONTMATTER } from '../src/libs/post-editor/source-version';
+import { moveBlock } from '../src/libs/post-editor/move-block';
+import {
+  FRONTMATTER,
+  getSourceVersion,
+} from '../src/libs/post-editor/source-version';
 import { EditError, parseJsonBody, useDevEndpoint } from './dev-endpoint';
 import { clearOwnWrite, markOwnWrite, replaceOwnReload } from './post-refresh';
 
@@ -24,6 +28,14 @@ const payloadSchema = z.discriminatedUnion('type', [
     isCell: z.boolean(),
   }),
   z.object({
+    type: z.literal('move'),
+    file: fileSchema,
+    start: z.number().int().nonnegative(),
+    end: z.number().int().nonnegative(),
+    to: z.number().int().nonnegative(),
+    version: z.string(),
+  }),
+  z.object({
     type: z.literal('title'),
     file: fileSchema,
     expected: z.string(),
@@ -38,6 +50,7 @@ const historySchema = z.object({
 
 export type EditPayload = z.infer<typeof payloadSchema>;
 type BlockPayload = Extract<EditPayload, { type: 'block' }>;
+type MovePayload = Extract<EditPayload, { type: 'move' }>;
 type TitlePayload = Extract<EditPayload, { type: 'title' }>;
 export type HistoryPayload = z.infer<typeof historySchema>;
 
@@ -128,6 +141,16 @@ const editBlock = (source: string, payload: BlockPayload) => {
   return (isSeparated ? before : before.trimEnd() + '\n\n') + rest;
 };
 
+const editMove = (source: string, payload: MovePayload) => {
+  const { start, end, to, version } = payload;
+  if (getSourceVersion(source) !== version) throw conflict();
+  const isOutside = to <= start || (to >= end && to <= source.length);
+  if (start >= end || !isOutside) {
+    throw new EditError(400, '잘못된 위치입니다.');
+  }
+  return moveBlock(source, { start, end }, to).source;
+};
+
 const editTitle = (source: string, payload: TitlePayload) => {
   const title = findTitle(source);
   if (title?.value !== payload.expected) throw conflict();
@@ -136,6 +159,17 @@ const editTitle = (source: string, payload: TitlePayload) => {
     `'${payload.text.replaceAll("'", "''")}'` +
     source.slice(title.end)
   );
+};
+
+const editSource = (source: string, payload: EditPayload) => {
+  switch (payload.type) {
+    case 'block':
+      return editBlock(source, payload);
+    case 'move':
+      return editMove(source, payload);
+    case 'title':
+      return editTitle(source, payload);
+  }
 };
 
 const assertCompiles = async (source: string) => {
@@ -163,10 +197,7 @@ const writePost = async (
 const applyEdit = async (root: string, payload: EditPayload) => {
   const file = resolvePost(root, payload.file);
   const source = await readPost(file);
-  const edited =
-    payload.type === 'block'
-      ? editBlock(source, payload)
-      : editTitle(source, payload);
+  const edited = editSource(source, payload);
   if (edited !== source) {
     await assertCompiles(edited);
     if ((await readPost(file)) !== source) throw conflict();

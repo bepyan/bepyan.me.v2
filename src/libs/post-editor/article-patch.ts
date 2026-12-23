@@ -8,7 +8,12 @@ const HYDRATION_ATTRIBUTES = [
   'client-render-time',
   'server-render-time',
 ];
-const RUNTIME_CLASSES = ['medium-zoom-image', 'loaded', 'copied'];
+const RUNTIME_CLASSES = [
+  'medium-zoom-image',
+  'loaded',
+  'copied',
+  'pe-dragging',
+];
 
 const getKey = (node: Node) => {
   if (!(node instanceof Element)) return node.textContent;
@@ -94,6 +99,12 @@ const needsReload = (node: Node) =>
         !el.getAttribute('src')?.includes('post-image.astro')),
   );
 
+/** 블록을 옮기면 사이의 줄바꿈 노드가 서버가 그린 순서와 달라지므로 비교에서 뺀다. */
+const getContentNodes = (parent: Node) =>
+  [...parent.childNodes].filter(
+    (node) => !(node instanceof Text) || node.data.trim() !== '',
+  );
+
 interface LiveBlock {
   el: HTMLElement;
   locate: (
@@ -107,8 +118,8 @@ export const patchArticle = (
   nextArticle: HTMLElement,
   live?: LiveBlock,
 ): boolean => {
-  const current = [...article.childNodes];
-  const next = [...nextArticle.childNodes].map((node) =>
+  const current = getContentNodes(article);
+  const next = getContentNodes(nextArticle).map((node) =>
     document.importNode(node, true),
   );
   const patches: Patch[] = [];

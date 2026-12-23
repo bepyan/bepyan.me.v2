@@ -49,7 +49,8 @@ export const createSession = ({
   text,
   ...actions
 }: SessionOptions): Session | undefined => {
-  const { onSave, onInsertBelow, onRemove, onCancel, onChange } = actions;
+  const { onSave, onInsertBelow, onRemove, onMove, onCancel, onChange } =
+    actions;
   const parts = kind === 'code' ? parseCode(text) : undefined;
   if (kind === 'code' && !parts) return undefined;
 
@@ -107,6 +108,9 @@ export const createSession = ({
       } else if (e.key === 'Backspace' && isModified) {
         e.preventDefault();
         onRemove();
+      } else if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && isModified) {
+        e.preventDefault();
+        onMove(e.key === 'ArrowUp' ? 'up' : 'down');
       }
     },
     { signal },

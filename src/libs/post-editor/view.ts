@@ -14,6 +14,7 @@ import {
 } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 
+import type { Direction } from './block-gap';
 import { type BlockKind, livePreview } from './live-preview';
 
 export type EditorKind = BlockKind | 'code' | 'title' | 'new';
@@ -22,6 +23,7 @@ export interface EditorActions {
   onSave: () => void;
   onInsertBelow: () => void;
   onRemove: () => void;
+  onMove: (direction: Direction) => void;
   onCancel: () => void;
   onChange: () => void;
 }
@@ -123,6 +125,7 @@ export const createEditorView = ({
   onSave,
   onInsertBelow,
   onRemove,
+  onMove,
   onCancel,
   onChange,
 }: EditorViewOptions): EditorView => {
@@ -134,6 +137,8 @@ export const createEditorView = ({
         { key: 'Mod-Enter', run: toCommand(onSave) },
         { key: 'Shift-Mod-Enter', run: toCommand(onInsertBelow) },
         { key: 'Shift-Mod-Backspace', run: toCommand(onRemove) },
+        { key: 'Shift-Mod-ArrowUp', run: toCommand(() => onMove('up')) },
+        { key: 'Shift-Mod-ArrowDown', run: toCommand(() => onMove('down')) },
         { key: 'Escape', run: toCommand(onCancel) },
         ...(isSingleLine ? [{ key: 'Enter', run: toCommand(onSave) }] : []),
       ]),

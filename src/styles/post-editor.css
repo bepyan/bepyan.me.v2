@@ -149,7 +149,8 @@
   display: none;
 }
 
-.pe-inserter button {
+.pe-inserter button,
+.pe-handle {
   display: grid;
   flex-shrink: 0;
   place-items: center;
@@ -162,12 +163,15 @@
   border-radius: 6px;
 }
 
-.pe-inserter svg {
+.pe-inserter svg,
+.pe-handle svg {
   width: 14px;
   height: 14px;
 }
 
-.pe-inserter button:hover {
+.pe-inserter button:hover,
+.pe-handle:hover,
+.pe-handle[data-dragging] {
   color: var(--text-body);
   background: var(--gray-100);
 }
@@ -184,6 +188,37 @@
 
 .pe-inserter:has(button:hover)::after {
   opacity: 1;
+}
+
+.pe-handle {
+  position: fixed;
+  z-index: 5;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.pe-handle[hidden],
+.pe-drop-marker[hidden] {
+  display: none;
+}
+
+.pe-handle[data-dragging] {
+  cursor: grabbing;
+}
+
+.mdx .pe-dragging {
+  opacity: 0.35;
+}
+
+.pe-drop-marker {
+  position: fixed;
+  z-index: 5;
+  height: 2px;
+  pointer-events: none;
+  background: var(--pe-focus);
+  border-radius: 1px;
+  translate: 0 -50%;
 }
 
 .pe-tooltip {

@@ -101,11 +101,11 @@ const getGapY = ({ prev, next }: Gap) => {
   return (top + bottom) / 2;
 };
 
-export const findSlotAt = (
+const findNearestGap = (
   article: HTMLElement,
   y: number,
-  maxDistance: number,
-): { slot: Slot; y: number } | undefined => {
+  maxDistance = Infinity,
+) => {
   let nearest: { gap: Gap; y: number } | undefined;
   for (const gap of getGaps(article)) {
     const gapY = getGapY(gap);
@@ -113,8 +113,62 @@ export const findSlotAt = (
     if (nearest && Math.abs(nearest.y - y) <= Math.abs(gapY - y)) continue;
     nearest = { gap, y: gapY };
   }
+  return nearest;
+};
+
+export const findSlotAt = (
+  article: HTMLElement,
+  y: number,
+  maxDistance: number,
+): { slot: Slot; y: number } | undefined => {
+  const nearest = findNearestGap(article, y, maxDistance);
   const slot = nearest && toSlot(nearest.gap);
   return slot && { slot, y: nearest!.y };
+};
+
+const isBeside = ({ prev, next }: Gap, { first }: Block) =>
+  prev?.first === first || next?.first === first;
+
+export const findMoveSlotAt = (
+  article: HTMLElement,
+  block: Block,
+  y: number,
+): { slot: Slot; y: number } | undefined => {
+  const nearest = findNearestGap(article, y);
+  if (!nearest || isBeside(nearest.gap, block)) return undefined;
+  const slot = toSlot(nearest.gap);
+  return slot && { slot, y: nearest.y };
+};
+
+export type Direction = 'up' | 'down';
+
+export const findMoveSlotBeside = (
+  article: HTMLElement,
+  block: Block,
+  direction: Direction,
+): Slot | undefined => {
+  const gaps = getGaps(article);
+  const index = gaps.findIndex(({ next }) => next?.first === block.first);
+  if (index < 0) return undefined;
+  const candidates =
+    direction === 'up' ? gaps.slice(0, index).reverse() : gaps.slice(index + 2);
+  return candidates.map(toSlot).find((slot) => slot !== undefined);
+};
+
+export const findBlockAt = (
+  article: HTMLElement,
+  y: number,
+  maxDistance: number,
+): { block: Block; rect: DOMRect } | undefined => {
+  let nearest: { block: Block; rect: DOMRect; distance: number } | undefined;
+  for (const block of getBlocks(article)) {
+    const rect = getBlockRect(block);
+    const distance = Math.max(rect.top - y, y - rect.bottom, 0);
+    if (distance > maxDistance) continue;
+    if (nearest && nearest.distance <= distance) continue;
+    nearest = { block, rect, distance };
+  }
+  return nearest?.block.first.matches(POSITIONED) ? nearest : undefined;
 };
 
 const containsNode = ({ first, last }: Block, node: Node) => {
@@ -132,6 +186,44 @@ export const findBlockOf = (
   getBlocks(article).find(
     (block) => block.first.matches(POSITIONED) && containsNode(block, node),
   );
+
+const getNodesBetween = (from: Node | null, until: Node | null) => {
+  const nodes: Node[] = [];
+  for (let node = from; node && node !== until; node = node.nextSibling) {
+    nodes.push(node);
+  }
+  return nodes;
+};
+
+export const getBlockElements = ({ first, last }: Block): Element[] =>
+  getNodesBetween(first, last.nextSibling).filter(
+    (node) => node instanceof Element,
+  );
+
+const moveNodes = (parent: Element, nodes: Node[], before: Node | null) =>
+  nodes.forEach((node) => {
+    // 다시 붙이면 재생되는 이미지의 등장 애니메이션을 moveBefore는 그대로 둔다
+    if ('moveBefore' in parent) parent.moveBefore(node, before);
+    else (parent as Element).insertBefore(node, before);
+  });
+
+export const moveBlockNodes = (
+  { first, last }: Block,
+  { side, neighbor }: Slot,
+): void => {
+  const parent = first.parentElement!;
+  const before = side === 'after' ? neighbor.nextSibling : neighbor;
+  const after = last.nextSibling;
+  if (!first.contains(document.activeElement)) {
+    moveNodes(parent, getNodesBetween(first, after), before);
+    return;
+  }
+  // 편집 중인 블록을 옮기면 커서가 맨 앞으로 돌아가므로 지나치는 블록을 반대편으로 옮긴다
+  const isDown =
+    first.compareDocumentPosition(neighbor) & Node.DOCUMENT_POSITION_FOLLOWING;
+  if (isDown) moveNodes(parent, getNodesBetween(after, before), first);
+  else moveNodes(parent, getNodesBetween(before, first), after);
+};
 
 export const removeBlockNodes = ({ first, last }: Block): void => {
   const range = document.createRange();

@@ -11,27 +11,35 @@ import { applyArticle, fetchArticle } from './article-refresh';
 import {
   type Block,
   createInsertion,
+  type Direction,
   findBlockOf,
+  findMoveSlotBeside,
   findSlotBelow,
   findSlotByAnchor,
   findSlotByOffset,
   getSlotOffset,
+  moveBlockNodes,
   removeBlockNodes,
   type Slot,
 } from './block-gap';
+import { createBlockHandle } from './block-handle';
 import { closeOpenFence } from './code-fence';
 import { createDraftStore, type Draft } from './draft';
 import { createInserter } from './inserter';
+import { moveBlock } from './move-block';
 import { createPanel } from './panel';
 import { type Press, trackPress } from './press';
 import { createSession, type Session } from './session';
 import {
+  applyShifts,
   getRange,
+  POSITIONED,
   RANGE,
   replaceRange,
   setRange,
   shiftRanges,
 } from './source-range';
+import { getSourceVersion } from './source-version';
 import type { EditorKind } from './view';
 
 const ACTIVE_KEY = 'post-editor:active';
@@ -261,7 +269,7 @@ export const initPostEditor = async (): Promise<void> => {
       if (!applyArticle(article, next, current.source, session)) break;
       clearTimeout(reloadTimer);
       isStale = false;
-      inserter.hide();
+      hideGutter();
       document.dispatchEvent(new CustomEvent('post:refresh'));
       return;
     }
@@ -313,6 +321,7 @@ export const initPostEditor = async (): Promise<void> => {
       onSave: () => void commit(),
       onInsertBelow: () => void insertBelow(),
       onRemove: () => void removeEditing(),
+      onMove: (direction) => void moveEditing(direction),
       onCancel: cancel,
       onChange: () => {
         storeDraft();
@@ -403,6 +412,62 @@ export const initPostEditor = async (): Promise<void> => {
     );
   };
 
+  // 기다리는 동안 본문이 갱신되면 요소가 교체되므로 같은 위치의 요소를 다시 찾는다
+  const findCurrentSlot = (slot: Slot) =>
+    slot.anchor.isConnected ? slot : findSlotNear(getSlotOffset(slot));
+
+  const findCurrentBlock = ({ first }: Block) => {
+    if (first.isConnected) return findBlockOf(article, first);
+    const { start } = getRange(first);
+    const el = [...article.querySelectorAll<HTMLElement>(POSITIONED)].find(
+      (candidate) => getRange(candidate).start === start,
+    );
+    return el && findBlockOf(article, el);
+  };
+
+  const move = (block: Block, slot: Slot) => {
+    const { start, end } = getRange(block.first);
+    const to = getSlotOffset(slot);
+    const { source } = current;
+    const version = getSourceVersion(source);
+    return submit({ type: 'move', file, start, end, to, version }, (result) => {
+      applyShifts(moveBlock(source, { start, end }, to).shifts);
+      current = result;
+      panel.hideError();
+      moveBlockNodes(block, slot);
+      storeDraft();
+      syncHistory();
+      hideGutter();
+    });
+  };
+
+  const dropBlock = async (dragged: Block, target: Slot) => {
+    openRequest++;
+    if (!(await commit())) return;
+    await enqueue(async () => {
+      if (isStale) return;
+      const block = findCurrentBlock(dragged);
+      const slot = findCurrentSlot(target);
+      if (block && slot) await move(block, slot);
+      else panel.showError('이 위치로는 블록을 옮길 수 없습니다.');
+    });
+  };
+
+  const moveEditing = async (direction: Direction) => {
+    if (session?.slot) return;
+    await enqueue(async () => {
+      if (!session || committing || isStale) return;
+      const block = findBlockOf(article, session.el);
+      if (!block) {
+        panel.showError('이 블록은 옮길 수 없습니다.');
+        return;
+      }
+      const slot = findMoveSlotBeside(article, block, direction);
+      if (!slot || !(await move(block, slot))) return;
+      block.first.scrollIntoView({ block: 'nearest' });
+    });
+  };
+
   const removeBlock = async (block: Block) => {
     openRequest++;
     if (committing) await committing;
@@ -437,12 +502,20 @@ export const initPostEditor = async (): Promise<void> => {
 
   const inserter = createInserter({
     article,
-    isEnabled: () => isActive && !isStale,
-    onInsert: (slot) =>
-      void openInsertion(() =>
-        slot.anchor.isConnected ? slot : findSlotNear(getSlotOffset(slot)),
-      ),
+    isEnabled: () => isActive && !isStale && !blockHandle.isDragging(),
+    onInsert: (slot) => void openInsertion(() => findCurrentSlot(slot)),
   });
+
+  const blockHandle = createBlockHandle({
+    article,
+    isEnabled: () => isActive && !isStale,
+    onMove: (block, slot) => void dropBlock(block, slot),
+  });
+
+  const hideGutter = () => {
+    inserter.hide();
+    blockHandle.hide();
+  };
 
   const moveHistory = async (action: 'undo' | 'redo') => {
     if (committing) return;
@@ -485,7 +558,7 @@ export const initPostEditor = async (): Promise<void> => {
     isActive = next;
     document.documentElement.toggleAttribute('data-post-editing', next);
     panel.setActive(next);
-    if (!next) inserter.hide();
+    if (!next) hideGutter();
     if (next) sessionStorage.setItem(ACTIVE_KEY, '1');
     else sessionStorage.removeItem(ACTIVE_KEY);
   };

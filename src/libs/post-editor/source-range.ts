@@ -3,6 +3,10 @@ export interface SourceRange {
   end: number;
 }
 
+export interface RangeShift extends SourceRange {
+  delta: number;
+}
+
 export const RANGE = '[data-src-range]';
 /** data-src-block은 통째로 편집하지 않고 새 블록의 기준으로만 쓰는 블록에 붙는다. */
 export const POSITIONED = `${RANGE}, [data-src-block]`;
@@ -30,6 +34,17 @@ export const shiftRanges = (from: number, delta: number): void => {
       start: start < from ? start : start + delta,
       end: end + delta,
     });
+  });
+};
+
+export const applyShifts = (shifts: RangeShift[]): void => {
+  document.querySelectorAll<HTMLElement>(POSITIONED).forEach((el) => {
+    const { start, end } = getRange(el);
+    const shift = shifts.find(
+      (piece) => start >= piece.start && start < piece.end,
+    );
+    if (!shift) return;
+    setRange(el, { start: start + shift.delta, end: end + shift.delta });
   });
 };
 

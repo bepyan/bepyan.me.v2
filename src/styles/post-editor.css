@@ -1,0 +1,360 @@
+[data-post-editing] {
+  --pe-focus: oklch(74.6% 0.16 232.661deg);
+}
+
+[data-post-editing] :is(.mdx [data-src-range], main header h1) {
+  cursor: text;
+  border-radius: 4px;
+}
+
+[data-post-editing] :is(.mdx [data-src-range], main header h1):hover,
+[data-pe-editing] {
+  outline: 2px solid var(--pe-focus);
+  outline-offset: 4px;
+}
+
+[data-pe-editing] .cm-editor.cm-editor {
+  display: block;
+  text-indent: 0;
+  outline: none;
+}
+
+[data-pe-editing] .cm-scroller.cm-scroller {
+  display: block;
+  height: auto;
+  overflow: visible;
+  font-family: inherit;
+  line-height: inherit;
+}
+
+[data-pe-editing] .cm-content.cm-content {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  caret-color: currentcolor;
+}
+
+[data-pe-editing] .cm-lineWrapping.cm-lineWrapping {
+  word-break: inherit;
+  overflow-wrap: inherit;
+  white-space: pre-wrap;
+}
+
+[data-pe-editing] .cm-line.cm-line {
+  padding: 0;
+}
+
+[data-pe-editing] .cm-widgetBuffer.cm-widgetBuffer {
+  position: absolute;
+}
+
+.cm-line.pe-collapsed {
+  height: 0;
+  overflow: hidden;
+}
+
+.cm-line.pe-list-line.pe-list-line {
+  margin-left: var(--pe-left);
+}
+
+.cm-line.pe-unordered {
+  line-height: 1.75rem;
+}
+
+.cm-line.pe-bullet {
+  display: list-item;
+  list-style: var(--pe-marker) outside;
+}
+
+.cm-line.pe-bullet::marker {
+  color: var(--gray-300);
+}
+
+.cm-line.pe-spaced.pe-spaced {
+  padding-top: 7px;
+}
+
+.cm-line.pe-gap {
+  height: 0.75rem;
+  line-height: 0.75rem;
+}
+
+.cm-line.pe-loose-end.pe-loose-end {
+  padding-bottom: 0.75rem;
+}
+
+.cm-line.pe-ordered {
+  text-indent: -24px;
+}
+
+.cm-line.pe-ordered::before {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 12px;
+  margin-right: 12px;
+  font-feature-settings: 'tnum' 1;
+  line-height: normal;
+  color: var(--gray-300);
+  text-align: right;
+  letter-spacing: -0.05em;
+  content: attr(data-marker);
+}
+
+[data-code-fragment][data-pe-editing] {
+  position: relative;
+}
+
+[data-post-editing] .mdx [data-pe-editing]:has(.pe-code-info:focus) {
+  outline-color: var(--border);
+}
+
+.pe-code-info {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  z-index: 4;
+  width: min(100%, 24rem);
+  padding: 2px 8px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 20px;
+  color: var(--text-second);
+  background: var(--page-background);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  outline: none;
+}
+
+.pe-code-info:focus {
+  outline: 2px solid var(--pe-focus);
+  outline-offset: -1px;
+}
+
+.pe-panel {
+  --pe-surface: var(--page-background);
+  --pe-hover: var(--gray-100);
+  --pe-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --pe-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 2px -1px rgb(0 0 0 / 0.06),
+    0 2px 4px 0 rgb(0 0 0 / 0.04);
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-second);
+  pointer-events: none;
+}
+
+.dark .pe-panel {
+  --pe-shadow: 0 0 0 1px rgb(255 255 255 / 0.12);
+}
+
+.pe-panel > * {
+  pointer-events: auto;
+}
+
+.pe-panel[data-corner^='top'] {
+  top: calc(20px + env(safe-area-inset-top));
+}
+
+.pe-panel[data-corner^='bottom'] {
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  flex-direction: column-reverse;
+}
+
+.pe-panel[data-corner$='left'] {
+  left: calc(20px + env(safe-area-inset-left));
+  align-items: flex-start;
+}
+
+.pe-panel[data-corner$='right'] {
+  right: calc(20px + env(safe-area-inset-right));
+  align-items: flex-end;
+}
+
+.pe-bar {
+  display: flex;
+  touch-action: none;
+  user-select: none;
+  background: var(--pe-surface);
+  border-radius: 999px;
+  box-shadow: var(--pe-shadow);
+}
+
+[data-corner$='right'] .pe-bar {
+  flex-direction: row-reverse;
+}
+
+[data-corner$='right'] .pe-separator {
+  order: 1;
+}
+
+.pe-bar[data-dragging],
+.pe-bar[data-dragging] * {
+  cursor: grabbing;
+}
+
+.pe-trigger,
+.pe-action {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  isolation: isolate;
+  border-radius: 999px;
+  outline: none;
+  transition:
+    color 200ms ease-out,
+    transform 150ms ease-out;
+}
+
+.pe-trigger {
+  width: 36px;
+  height: 36px;
+}
+
+.pe-action {
+  width: 28px;
+  height: 28px;
+}
+
+.pe-trigger::before,
+.pe-action::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: '';
+  border-radius: inherit;
+  transition:
+    scale 350ms var(--pe-ease),
+    background-color 200ms ease-out;
+}
+
+.pe-trigger:hover,
+.pe-action:hover,
+[data-active] .pe-trigger {
+  color: var(--text-body);
+}
+
+.pe-trigger:hover::before,
+.pe-action:hover::before,
+[data-active] .pe-trigger::before {
+  background: var(--pe-hover);
+}
+
+[data-active] .pe-trigger::before {
+  scale: calc(28 / 36);
+}
+
+.pe-trigger:active,
+.pe-action:active {
+  transform: scale(0.96);
+}
+
+.pe-trigger:focus-visible,
+.pe-action:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--gray-300);
+}
+
+.pe-action:disabled {
+  pointer-events: none;
+  opacity: 0.35;
+}
+
+.pe-panel svg {
+  width: 16px;
+  height: 16px;
+}
+
+.pe-trigger[data-busy] svg {
+  animation: pe-pulse 900ms ease-in-out infinite;
+}
+
+.pe-tray {
+  display: grid;
+  grid-template-columns: 0fr;
+  overflow: clip;
+  transition: grid-template-columns 350ms var(--pe-ease);
+}
+
+[data-active] .pe-tray {
+  grid-template-columns: 1fr;
+}
+
+.pe-tray-items {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  min-width: 0;
+}
+
+[data-corner$='left'] [data-action='redo'] {
+  margin-right: 4px;
+}
+
+[data-corner$='right'] [data-action='undo'] {
+  margin-left: 4px;
+}
+
+.pe-separator {
+  flex-shrink: 0;
+  width: 1px;
+  height: 16px;
+  margin-inline: 4px;
+  background: var(--border);
+}
+
+.pe-notice:not([hidden]) {
+  display: grid;
+  gap: 6px;
+  max-width: min(420px, calc(100vw - 40px));
+  padding: 6px 12px;
+  color: var(--vp-c-red-1);
+  overflow-wrap: anywhere;
+  background: var(--pe-surface);
+  border-radius: 8px;
+  box-shadow: var(--pe-shadow);
+  transition:
+    opacity 200ms ease-out,
+    scale 200ms ease-out;
+
+  @starting-style {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+.pe-notice textarea {
+  width: 100%;
+  color: var(--text-body);
+  resize: vertical;
+  background: transparent;
+  outline: none;
+}
+
+.pe-dismiss {
+  justify-self: end;
+  color: var(--text-second);
+}
+
+.pe-dismiss:hover {
+  color: var(--text-body);
+}
+
+@keyframes pe-pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pe-panel * {
+    transition: none;
+    animation: none;
+  }
+}

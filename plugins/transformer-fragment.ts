@@ -11,6 +11,8 @@ export function transformerFragment(): ShikiTransformer {
       const title = metaString.match(/title="([^"]+)"/)?.[1];
       const caption = metaString.match(/caption="([^"]+)"/)?.[1];
 
+      const srcRange = metaString.match(/src-range="([^"]+)"/)?.[1];
+
       const preElement = root.children[0] as Element;
       const codeElement = preElement.children[0] as Element;
 
@@ -35,6 +37,7 @@ export function transformerFragment(): ShikiTransformer {
 
       root.children = [
         createFragmentElement(
+          srcRange,
           title && createTitleElement(title),
           createCodeBlockElement(...codeBlockChildren),
           caption && createCaptionElement(caption),
@@ -45,12 +48,16 @@ export function transformerFragment(): ShikiTransformer {
   };
 }
 
-function createFragmentElement(...children: unknown[]): Element {
+function createFragmentElement(
+  srcRange: string | undefined,
+  ...children: unknown[]
+): Element {
   return {
     type: 'element',
     tagName: 'div',
     properties: {
       'data-code-fragment': '',
+      ...(srcRange && { 'data-src-range': srcRange }),
     },
     children: (children as Element[]).filter(Boolean),
   };

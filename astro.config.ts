@@ -20,6 +20,8 @@ import remarkBreaks from 'remark-breaks';
 import { createTwoslasher as createTwoslasherESLint } from 'twoslash-eslint';
 
 import myESLintConfig from './eslint.config';
+import { postEditor } from './plugins/post-editor';
+import { remarkSourcePosition } from './plugins/remark-source-position';
 import { slideEditor } from './plugins/slide-editor';
 import { transformerFragment } from './plugins/transformer-fragment';
 import { SITE } from './src/consts';
@@ -32,11 +34,14 @@ export default defineConfig({
     '/en/slides': '/en/writing',
   },
   vite: {
-    plugins: [tailwindcss(), slideEditor()],
+    plugins: [tailwindcss(), slideEditor(), postEditor()],
   },
   markdown: {
     processor: unified({
-      remarkPlugins: [remarkBreaks],
+      remarkPlugins: [
+        remarkBreaks,
+        ...(process.argv.includes('dev') ? [remarkSourcePosition] : []),
+      ],
       rehypePlugins: [
         rehypeSlug,
         [

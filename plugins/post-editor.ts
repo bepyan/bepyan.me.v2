@@ -5,7 +5,9 @@ import { compile } from '@mdx-js/mdx';
 import { z } from 'astro/zod';
 import type { Plugin } from 'vite';
 
+import { FRONTMATTER } from '../src/libs/post-editor/source-version';
 import { EditError, parseJsonBody, useDevEndpoint } from './dev-endpoint';
+import { clearOwnWrite, markOwnWrite, replaceOwnReload } from './post-refresh';
 
 const POST_DIR = 'src/content/post';
 
@@ -80,10 +82,10 @@ const readPost = async (file: string) => {
   }
 };
 
-const FRONTMATTER = /^---\n[\s\S]*?\n---(?=\n|$)/;
+const getFrontmatter = (source: string) => source.match(FRONTMATTER)?.[0] ?? '';
 
 const findTitle = (source: string) => {
-  const frontmatter = source.match(FRONTMATTER)?.[0] ?? '';
+  const frontmatter = getFrontmatter(source);
   const match = frontmatter.match(/^(title: *)'((?:[^'\n]|'')*)' *$/m);
   if (!match) return undefined;
   const start = match.index! + match[1].length;
@@ -120,7 +122,10 @@ const editBlock = (source: string, payload: BlockPayload) => {
     return before + (isRowStart ? '| ' : '') + (isRowEnd ? ' |' : '') + after;
   }
   const rest = after.replace(/^\n+/, '');
-  return rest ? before + rest : before.trimEnd() + '\n';
+  if (!rest) return before.trimEnd() + '\n';
+  // 빈 줄 없이 붙어 있던 앞뒤 블록이 하나로 합쳐지지 않게 한다
+  const isSeparated = !before || /\n[ \t]*\n[ \t]*$/.test(before);
+  return (isSeparated ? before : before.trimEnd() + '\n\n') + rest;
 };
 
 const editTitle = (source: string, payload: TitlePayload) => {
@@ -144,6 +149,17 @@ const assertCompiles = async (source: string) => {
   }
 };
 
+const writePost = async (
+  root: string,
+  file: string,
+  { before, after }: Change,
+) => {
+  // 제목 같은 프론트매터는 본문 밖에도 쓰여 본문만 갱신해서는 화면이 맞지 않는다
+  if (getFrontmatter(before) === getFrontmatter(after)) markOwnWrite(file);
+  else clearOwnWrite();
+  await writeFile(resolvePost(root, file), after);
+};
+
 const applyEdit = async (root: string, payload: EditPayload) => {
   const file = resolvePost(root, payload.file);
   const source = await readPost(file);
@@ -154,9 +170,10 @@ const applyEdit = async (root: string, payload: EditPayload) => {
   if (edited !== source) {
     await assertCompiles(edited);
     if ((await readPost(file)) !== source) throw conflict();
-    await writeFile(file, edited);
+    const change = { before: source, after: edited };
+    await writePost(root, payload.file, change);
     const history = getHistory(file);
-    history.undo.push({ before: source, after: edited });
+    history.undo.push(change);
     history.redo = [];
   }
   return describePost(file, edited);
@@ -173,7 +190,7 @@ const moveHistory = async (root: string, payload: HistoryPayload) => {
   if (source !== (isUndo ? change.after : change.before)) throw conflict();
 
   const next = isUndo ? change.before : change.after;
-  await writeFile(file, next);
+  await writePost(root, payload.file, { before: source, after: next });
   from.pop();
   to.push(change);
   return describePost(file, next);
@@ -185,6 +202,7 @@ export function postEditor(): Plugin {
     apply: 'serve',
     configureServer(server) {
       const { root } = server.config;
+      replaceOwnReload(server);
       useDevEndpoint(server, '/__post/source', async (req) => {
         const url = new URL(req.url ?? '', 'http://localhost');
         const parsed = fileSchema.safeParse(url.searchParams.get('file'));

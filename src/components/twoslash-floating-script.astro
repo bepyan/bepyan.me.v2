@@ -20,7 +20,9 @@
     });
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
+  const bound = new WeakSet();
+
+  const bind = () => {
     let cleanup = null;
 
     const twoslashElements = document.querySelectorAll(
@@ -28,6 +30,8 @@
     );
 
     twoslashElements.forEach((element) => {
+      if (bound.has(element)) return;
+      bound.add(element);
       element.addEventListener('mouseenter', () => {
         const tooltip = element.querySelector('.twoslash-popup-container');
 
@@ -45,5 +49,8 @@
         }
       });
     });
-  });
+  };
+
+  document.addEventListener('DOMContentLoaded', bind);
+  document.addEventListener('post:refresh', bind);
 </script>

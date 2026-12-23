@@ -16,16 +16,21 @@ import { EditorView, keymap } from '@codemirror/view';
 
 import { type BlockKind, livePreview } from './live-preview';
 
-export type EditorKind = BlockKind | 'code' | 'title';
+export type EditorKind = BlockKind | 'code' | 'title' | 'new';
 
-interface EditorViewOptions {
+export interface EditorActions {
+  onSave: () => void;
+  onInsertBelow: () => void;
+  onRemove: () => void;
+  onCancel: () => void;
+  onChange: () => void;
+}
+
+interface EditorViewOptions extends EditorActions {
   parent: HTMLElement;
   doc: string;
   kind: EditorKind;
   images?: HTMLElement[];
-  onSave: () => void;
-  onCancel: () => void;
-  onChange: () => void;
 }
 
 const readOnly = new Compartment();
@@ -43,6 +48,24 @@ const singleLine = EditorState.transactionFilter.of((tr) =>
 const flattenPaste = EditorView.clipboardInputFilter.of((text) =>
   text.replace(/\s*\n\s*/g, ' '),
 );
+
+const toCommand = (action: () => void) => () => {
+  action();
+  return true;
+};
+
+const removeOnBackspace = (onRemove: () => void) =>
+  Prec.highest(
+    EditorView.domEventHandlers({
+      keydown: (e, { state }) => {
+        // 길게 눌러 글을 지우다가 블록까지 지우지 않게 한다
+        if (e.key !== 'Backspace' || e.repeat || e.isComposing) return false;
+        if (state.doc.length > 0 || state.readOnly) return false;
+        onRemove();
+        return true;
+      },
+    }),
+  );
 
 const getIndentUnit = (kind: EditorKind, doc: string) => {
   if (kind === 'code') return /^\t/m.test(doc) ? '\t' : '  ';
@@ -98,28 +121,25 @@ export const createEditorView = ({
   kind,
   images = [],
   onSave,
+  onInsertBelow,
+  onRemove,
   onCancel,
   onChange,
 }: EditorViewOptions): EditorView => {
   const isSingleLine = kind === 'cell' || kind === 'title';
-  const save = () => {
-    onSave();
-    return true;
-  };
-  const cancel = () => {
-    onCancel();
-    return true;
-  };
 
   const extensions: Extension[] = [
     Prec.highest(
       keymap.of([
-        { key: 'Mod-Enter', run: save },
-        { key: 'Escape', run: cancel },
-        ...(isSingleLine ? [{ key: 'Enter', run: save }] : []),
+        { key: 'Mod-Enter', run: toCommand(onSave) },
+        { key: 'Shift-Mod-Enter', run: toCommand(onInsertBelow) },
+        { key: 'Shift-Mod-Backspace', run: toCommand(onRemove) },
+        { key: 'Escape', run: toCommand(onCancel) },
+        ...(isSingleLine ? [{ key: 'Enter', run: toCommand(onSave) }] : []),
       ]),
     ),
     history(),
+    ...(isSingleLine ? [] : [removeOnBackspace(onRemove)]),
     readOnly.of([]),
     EditorState.tabSize.of(2),
     indentUnit.of(getIndentUnit(kind, doc)),
@@ -135,9 +155,12 @@ export const createEditorView = ({
   if (isSingleLine) extensions.push(singleLine, flattenPaste);
   if (kind !== 'code') extensions.push(EditorView.lineWrapping);
   if (kind !== 'code' && kind !== 'title') {
-    extensions.push(markdownExtension(), livePreview({ kind, images }));
+    extensions.push(
+      markdownExtension(),
+      livePreview({ kind: kind === 'new' ? 'text' : kind, images }),
+    );
   }
-  if (kind === 'list' || kind === 'code') {
+  if (kind === 'list' || kind === 'code' || kind === 'new') {
     extensions.push(keymap.of([indentWithTab]));
   }
   extensions.push(keymap.of([...defaultKeymap, ...historyKeymap]));

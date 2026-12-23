@@ -1,7 +1,7 @@
 import { throttle } from 'es-toolkit';
 import { ChevronDownIcon } from 'lucide-react';
 import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import ProgressCircular from '~/components/ui/progress-circular';
 import { cn } from '~/libs/utils';
@@ -257,7 +257,15 @@ function useArticleScrollProgress() {
 
 function useActiveSections() {
   const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
-  const allSections = useMemo(() => document.querySelectorAll('h2'), []);
+  const [allSections, setAllSections] = useState(() =>
+    document.querySelectorAll('h2'),
+  );
+
+  useEffect(() => {
+    const onRefresh = () => setAllSections(document.querySelectorAll('h2'));
+    document.addEventListener('post:refresh', onRefresh);
+    return () => document.removeEventListener('post:refresh', onRefresh);
+  }, []);
 
   useEffect(() => {
     if (allSections.length === 0) return;

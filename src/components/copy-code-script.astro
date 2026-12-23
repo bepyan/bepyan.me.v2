@@ -1,29 +1,40 @@
 <script type="module">
-  const codeBlockList = document.querySelectorAll('.mdx [data-code-fragment]');
+  const bound = new WeakSet();
 
-  codeBlockList.forEach((codeBlock) => {
-    const code = codeBlock.querySelector('pre > code').innerText;
-    const copyButton = codeBlock.querySelector('.copy');
+  const bind = () => {
+    const codeBlockList = document.querySelectorAll(
+      '.mdx [data-code-fragment]',
+    );
 
-    let timeoutId = null;
-    let blurTimeoutId = null;
+    codeBlockList.forEach((codeBlock) => {
+      if (bound.has(codeBlock)) return;
+      bound.add(codeBlock);
+      const code = codeBlock.querySelector('pre > code').innerText;
+      const copyButton = codeBlock.querySelector('.copy');
 
-    copyButton.addEventListener('click', async () => {
-      await navigator.clipboard.writeText(code);
-      copyButton.classList.add('copied');
+      let timeoutId = null;
+      let blurTimeoutId = null;
 
-      timeoutId && clearTimeout(timeoutId);
-      blurTimeoutId && clearTimeout(blurTimeoutId);
+      copyButton.addEventListener('click', async () => {
+        await navigator.clipboard.writeText(code);
+        copyButton.classList.add('copied');
 
-      blurTimeoutId = setTimeout(() => {
-        if (document.activeElement === copyButton) {
-          copyButton.blur();
-        }
-      }, 1500);
+        timeoutId && clearTimeout(timeoutId);
+        blurTimeoutId && clearTimeout(blurTimeoutId);
 
-      timeoutId = setTimeout(() => {
-        copyButton.classList.remove('copied');
-      }, 2000);
+        blurTimeoutId = setTimeout(() => {
+          if (document.activeElement === copyButton) {
+            copyButton.blur();
+          }
+        }, 1500);
+
+        timeoutId = setTimeout(() => {
+          copyButton.classList.remove('copied');
+        }, 2000);
+      });
     });
-  });
+  };
+
+  bind();
+  document.addEventListener('post:refresh', bind);
 </script>

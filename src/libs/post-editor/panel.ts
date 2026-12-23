@@ -1,4 +1,5 @@
 import { enableCornerDrag } from './corner-drag';
+import { keepEditorFocus } from './keep-editor-focus';
 
 export interface Panel {
   setActive: (isActive: boolean) => void;
@@ -81,8 +82,7 @@ export const createPanel = ({
   };
 
   enableCornerDrag(root, bar);
-  // 편집기가 포커스를 잃어 저장되는 것을 막는다
-  bar.addEventListener('mousedown', (e) => e.preventDefault());
+  keepEditorFocus(bar);
   root.addEventListener('keydown', (e) => e.stopPropagation());
   trigger.addEventListener('click', onToggle);
   undo.addEventListener('click', onUndo);

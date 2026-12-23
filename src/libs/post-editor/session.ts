@@ -1,11 +1,18 @@
 import type { EditorView } from '@codemirror/view';
 
+import type { Slot } from './block-gap';
 import { formatCode, parseCode } from './code-fence';
-import { createEditorView, type EditorKind, setReadOnly } from './view';
+import {
+  createEditorView,
+  type EditorActions,
+  type EditorKind,
+  setReadOnly,
+} from './view';
 
 export interface Session {
   el: HTMLElement;
   kind: EditorKind;
+  slot?: Slot;
   expected: string;
   view: EditorView;
   getText: () => string;
@@ -13,15 +20,16 @@ export interface Session {
   restore: () => void;
 }
 
-interface SessionOptions {
+interface SessionOptions extends EditorActions {
   el: HTMLElement;
   kind: EditorKind;
+  slot?: Slot;
   expected: string;
   text: string;
-  onSave: () => void;
-  onCancel: () => void;
-  onChange: () => void;
 }
+
+/** 마크다운은 공백만 있는 줄을 그리지 않는다. */
+export const BLANK_LINE = '&nbsp;';
 
 const createInfoInput = (value: string) => {
   const input = document.createElement('input');
@@ -36,12 +44,12 @@ const createInfoInput = (value: string) => {
 export const createSession = ({
   el,
   kind,
+  slot,
   expected,
   text,
-  onSave,
-  onCancel,
-  onChange,
+  ...actions
 }: SessionOptions): Session | undefined => {
+  const { onSave, onInsertBelow, onRemove, onCancel, onChange } = actions;
   const parts = kind === 'code' ? parseCode(text) : undefined;
   if (kind === 'code' && !parts) return undefined;
 
@@ -58,12 +66,10 @@ export const createSession = ({
 
   const view = createEditorView({
     parent: host,
-    doc: parts?.code ?? text,
+    doc: parts?.code ?? (text === BLANK_LINE ? '' : text),
     kind,
     images,
-    onSave,
-    onCancel,
-    onChange,
+    ...actions,
   });
 
   const getText = () => {
@@ -72,7 +78,7 @@ export const createSession = ({
       return formatCode({ ...parts, info: info!.value.trim(), code: doc });
     }
     if (kind === 'cell') return doc.trim().replace(/(?<!\\)\|/g, '\\|');
-    return doc.trim() ? doc.replace(/\s+$/, '') : '';
+    return doc.trim() ? doc.replace(/\s+$/, '') : BLANK_LINE;
   };
 
   const listeners = new AbortController();
@@ -92,8 +98,16 @@ export const createSession = ({
     'keydown',
     (e) => {
       if (e.isComposing) return;
-      if (e.key === 'Enter') onSave();
-      if (e.key === 'Escape') onCancel();
+      const isModified = e.shiftKey && (e.metaKey || e.ctrlKey);
+      if (e.key === 'Enter') {
+        if (isModified) onInsertBelow();
+        else onSave();
+      } else if (e.key === 'Escape') {
+        onCancel();
+      } else if (e.key === 'Backspace' && isModified) {
+        e.preventDefault();
+        onRemove();
+      }
     },
     { signal },
   );
@@ -102,6 +116,7 @@ export const createSession = ({
   return {
     el,
     kind,
+    slot,
     expected,
     view,
     getText,
@@ -115,6 +130,7 @@ export const createSession = ({
       info?.remove();
       host.replaceChildren(original);
       el.removeAttribute('data-pe-editing');
+      if (slot) el.remove();
     },
   };
 };

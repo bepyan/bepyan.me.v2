@@ -2,7 +2,8 @@
   --pe-focus: oklch(74.6% 0.16 232.661deg);
 }
 
-[data-post-editing] :is(.mdx [data-src-range], main header h1) {
+[data-post-editing]
+  :is(.mdx [data-src-range], main header h1, [data-pe-editing]) {
   cursor: text;
   border-radius: 4px;
 }
@@ -133,6 +134,56 @@
 .pe-code-info:focus {
   outline: 2px solid var(--pe-focus);
   outline-offset: -1px;
+}
+
+.pe-inserter {
+  position: fixed;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  height: 24px;
+  pointer-events: none;
+}
+
+.pe-inserter[hidden] {
+  display: none;
+}
+
+.pe-inserter button {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--text-second);
+  pointer-events: auto;
+  background: var(--page-background);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.pe-inserter svg {
+  width: 14px;
+  height: 14px;
+}
+
+.pe-inserter button:hover {
+  color: var(--text-body);
+  background: var(--gray-100);
+}
+
+.pe-inserter::after {
+  flex: 1;
+  height: 2px;
+  margin-left: 12px;
+  content: '';
+  background: var(--pe-focus);
+  border-radius: 1px;
+  opacity: 0;
+}
+
+.pe-inserter:has(button:hover)::after {
+  opacity: 1;
 }
 
 .pe-panel {

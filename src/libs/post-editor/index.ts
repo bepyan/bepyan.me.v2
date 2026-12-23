@@ -7,31 +7,46 @@ import type {
   HistoryPayload,
   PostSource,
 } from '../../../plugins/post-editor';
+import { applyArticle, fetchArticle } from './article-refresh';
+import {
+  type Block,
+  createInsertion,
+  findBlockOf,
+  findSlotBelow,
+  findSlotByAnchor,
+  findSlotByOffset,
+  getSlotOffset,
+  removeBlockNodes,
+  type Slot,
+} from './block-gap';
+import { closeOpenFence } from './code-fence';
+import { createDraftStore, type Draft } from './draft';
+import { createInserter } from './inserter';
 import { createPanel } from './panel';
+import { type Press, trackPress } from './press';
 import { createSession, type Session } from './session';
+import {
+  getRange,
+  RANGE,
+  replaceRange,
+  setRange,
+  shiftRanges,
+} from './source-range';
 import type { EditorKind } from './view';
 
 const ACTIVE_KEY = 'post-editor:active';
-const DRAFT_KEY = 'post-editor:draft';
 const EDIT_ROUTE = '/__post/edit';
 const RELOAD_FALLBACK_MS = 2000;
-const RANGE = '[data-src-range]';
+const REFRESH_ATTEMPTS = 15;
+const REFRESH_RETRY_MS = 100;
 
 type EditResponse = ({ ok: true } & PostSource) | { ok: false; error: string };
 
-interface Draft {
-  file: string;
-  /** 글 제목이면 null */
-  start: number | null;
-  expected: string;
-  text: string;
-  anchor: number;
-}
-
-const getRange = (el: HTMLElement) => {
-  const [start, end] = el.dataset.srcRange!.split(':').map(Number);
-  return { start, end };
-};
+type BlockEdit = Omit<
+  Extract<EditPayload, { type: 'block' }>,
+  'type' | 'file' | 'isCell'
+>;
+type Caret = Pick<Draft, 'text' | 'anchor'>;
 
 const isTyping = ({ target }: Event) =>
   target instanceof HTMLElement &&
@@ -65,7 +80,7 @@ export const initPostEditor = async (): Promise<void> => {
   const file = article?.dataset.srcFile;
   if (!article || !file?.endsWith('.mdx')) return;
   const title = document.querySelector<HTMLElement>('main header h1');
-  const lostDraftKey = `post-editor:lost-draft:${file}`;
+  const drafts = createDraftStore(file);
 
   const post = (await fetch(
     `/__post/source?file=${encodeURIComponent(file)}`,
@@ -76,6 +91,8 @@ export const initPostEditor = async (): Promise<void> => {
   if (title && current.title) title.textContent = current.title;
   let isActive = sessionStorage.getItem(ACTIVE_KEY) !== null;
   let isStale = false;
+  let isRefreshDeferred = false;
+  let reloadTimer: ReturnType<typeof setTimeout> | undefined;
   let session: Session | undefined;
   let queue: Promise<unknown> = Promise.resolve();
 
@@ -98,50 +115,59 @@ export const initPostEditor = async (): Promise<void> => {
     }
   };
 
-  const shiftRanges = (from: number, delta: number) => {
-    document.querySelectorAll<HTMLElement>(RANGE).forEach((el) => {
-      const { start, end } = getRange(el);
-      if (start < from) return;
-      el.dataset.srcRange = `${start + delta}:${end + delta}`;
-    });
-  };
-
   const accept = (next: PostSource, from: number) => {
     shiftRanges(from, next.source.length - current.source.length);
     current = next;
     panel.hideError();
   };
 
-  const saveTitle = async ({ expected }: Session, text: string) => {
-    const result = await send(EDIT_ROUTE, {
-      type: 'title',
-      file,
-      expected,
-      text,
-    });
-    if (result.ok) accept(result, 0);
+  const submit = async (
+    payload: EditPayload,
+    onAccepted: (result: PostSource) => void,
+  ) => {
+    const result = await send(EDIT_ROUTE, payload);
+    if (result.ok) onAccepted(result);
     else panel.showError(result.error);
     return result.ok;
   };
 
-  const saveBlock = async ({ el, kind, expected }: Session, text: string) => {
+  const submitBlock = (
+    edit: BlockEdit,
+    onAccepted: (result: PostSource) => void,
+    isCell = false,
+  ) => submit({ type: 'block', file, ...edit, isCell }, onAccepted);
+
+  const saveTitle = ({ expected }: Session, text: string) =>
+    submit({ type: 'title', file, expected, text }, (result) =>
+      accept(result, 0),
+    );
+
+  const saveBlock = ({ el, kind, expected }: Session, text: string) => {
     const { start, end } = getRange(el);
-    const result = await send(EDIT_ROUTE, {
-      type: 'block',
-      file,
-      start,
-      end,
-      expected,
-      text,
-      isCell: kind === 'cell',
+    return submitBlock(
+      { start, end, expected, text },
+      (result) => {
+        accept(result, end);
+        setRange(el, { start, end: start + text.length });
+      },
+      kind === 'cell',
+    );
+  };
+
+  const saveInsertion = (el: HTMLElement, slot: Slot, text: string) => {
+    const { insertedAt, ...edit } = createInsertion(current.source, slot, text);
+    return submitBlock(edit, (result) => {
+      const anchorRange = getRange(slot.anchor);
+      accept(result, getSlotOffset(slot));
+      if (slot.side === 'after') setRange(slot.anchor, anchorRange);
+      setRange(el, { start: insertedAt, end: insertedAt + text.length });
     });
-    if (result.ok) {
-      accept(result, end);
-      el.dataset.srcRange = `${start}:${start + text.length}`;
-    } else {
-      panel.showError(result.error);
-    }
-    return result.ok;
+  };
+
+  const save = (target: Session, text: string) => {
+    if (target.slot) return saveInsertion(target.el, target.slot, text);
+    if (target.kind === 'title') return saveTitle(target, text);
+    return saveBlock(target, text);
   };
 
   const panel = createPanel({
@@ -149,7 +175,7 @@ export const initPostEditor = async (): Promise<void> => {
     onToggle: () => void toggle(),
     onUndo: () => void moveHistory('undo'),
     onRedo: () => void moveHistory('redo'),
-    onDismissLostDraft: () => sessionStorage.removeItem(lostDraftKey),
+    onDismissLostDraft: drafts.clearLost,
   });
 
   const hasUnsavedText = () =>
@@ -172,30 +198,74 @@ export const initPostEditor = async (): Promise<void> => {
     return next;
   };
 
-  const storeDraft = () => {
+  const readSource = (el: HTMLElement) => {
+    const { start, end } = getRange(el);
+    return current.source.slice(start, end);
+  };
+
+  const findSlotNear = (offset: number) =>
+    findSlotByOffset(article, current.source, offset);
+
+  const storeDraft = (savedSource?: string) => {
     if (!session) return;
-    const text = session.getText();
-    const draft: Draft = {
-      file,
-      start: session.kind === 'title' ? null : getRange(session.el).start,
-      expected: session.expected,
-      text,
-      anchor: session.view.state.selection.main.head,
-    };
-    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    const { el, kind, slot, expected, view } = session;
+    drafts.save({
+      text: session.getText(),
+      anchor: view.state.selection.main.head,
+      savedSource,
+      ...(slot
+        ? {
+            start: getSlotOffset(slot),
+            side: slot.side,
+            expected: readSource(slot.anchor),
+          }
+        : { start: kind === 'title' ? null : getRange(el).start, expected }),
+    });
   };
 
   const close = (target: Session, shouldRestore: boolean) => {
     if (session === target) session = undefined;
     syncHistory();
-    sessionStorage.removeItem(DRAFT_KEY);
+    drafts.clear();
+    if (isRefreshDeferred) void enqueue(refresh);
     if (shouldRestore) {
       target.restore();
       return;
     }
-    // 새로고침 전까지 저장한 모양을 보여 준다
+    // 본문이 갱신될 때까지 저장한 모양을 보여 준다
     target.view.contentDOM.contentEditable = 'false';
     target.el.removeAttribute('data-pe-editing');
+  };
+
+  const predictSource = ({ el, kind, slot }: Session, text: string) => {
+    if (kind === 'title' || !text) return undefined;
+    const { source } = current;
+    if (!slot) return replaceRange(source, getRange(el), text);
+    const edit = createInsertion(source, slot, text);
+    return replaceRange(source, edit, edit.text);
+  };
+
+  const refresh = async () => {
+    isRefreshDeferred = false;
+    for (let i = 0; i < REFRESH_ATTEMPTS; i++) {
+      const next = await fetchArticle(current.source).catch(() => undefined);
+      if (!next) {
+        await new Promise((resolve) => setTimeout(resolve, REFRESH_RETRY_MS));
+        continue;
+      }
+      // 표 안의 셀은 제자리에 두고 표만 바꿀 수 없어 편집이 끝난 뒤 갱신한다
+      if (session?.kind === 'cell') {
+        isRefreshDeferred = true;
+        return;
+      }
+      if (!applyArticle(article, next, current.source, session)) break;
+      clearTimeout(reloadTimer);
+      isStale = false;
+      inserter.hide();
+      document.dispatchEvent(new CustomEvent('post:refresh'));
+      return;
+    }
+    location.reload();
   };
 
   let committing: Promise<boolean> | undefined;
@@ -208,18 +278,16 @@ export const initPostEditor = async (): Promise<void> => {
   const commitSession = async () => {
     const target = session;
     if (!target) return true;
-    const text = target.getText();
-    if (text === target.expected) {
+    const written = target.getText();
+    if (written === target.expected) {
       close(target, true);
       return true;
     }
-    storeDraft();
+    const isMarkdown = !['code', 'cell', 'title'].includes(target.kind);
+    const text = isMarkdown ? closeOpenFence(written) : written;
+    storeDraft(predictSource(target, text));
     target.setLocked(true);
-    const isSaved = await enqueue(() =>
-      target.kind === 'title'
-        ? saveTitle(target, text)
-        : saveBlock(target, text),
-    );
+    const isSaved = await enqueue(() => save(target, text));
     if (isSaved) {
       close(target, false);
     } else {
@@ -235,23 +303,16 @@ export const initPostEditor = async (): Promise<void> => {
     panel.hideError();
   };
 
-  const open = (
-    el: HTMLElement,
-    initial?: Pick<Draft, 'text' | 'anchor'>,
+  const startSession = (
+    target: Pick<Session, 'el' | 'kind' | 'slot' | 'expected'>,
+    initial?: Caret,
   ): Session | undefined => {
-    const kind = getKind(el);
-    const { start, end } =
-      kind === 'title' ? { start: 0, end: 0 } : getRange(el);
-    const expected =
-      kind === 'title' ? current.title : current.source.slice(start, end);
-    if (!expected) return undefined;
-
     const opened = createSession({
-      el,
-      kind,
-      expected,
-      text: initial?.text ?? expected,
+      ...target,
+      text: initial?.text ?? target.expected,
       onSave: () => void commit(),
+      onInsertBelow: () => void insertBelow(),
+      onRemove: () => void removeEditing(),
       onCancel: cancel,
       onChange: () => {
         storeDraft();
@@ -273,12 +334,40 @@ export const initPostEditor = async (): Promise<void> => {
     return opened;
   };
 
+  const open = (el: HTMLElement, initial?: Caret): Session | undefined => {
+    const kind = getKind(el);
+    const { start, end } =
+      kind === 'title' ? { start: 0, end: 0 } : getRange(el);
+    const expected =
+      kind === 'title' ? current.title : current.source.slice(start, end);
+    if (!expected) return undefined;
+
+    return startSession({ el, kind, expected }, initial);
+  };
+
+  const insertAt = (slot: Slot, initial?: Caret) => {
+    const el = document.createElement('p');
+    if (slot.side === 'after') slot.neighbor.after(el);
+    else slot.neighbor.before(el);
+    startSession({ el, kind: 'new', slot, expected: '' }, initial);
+    // 저장 뒤 새로고침되어도 빈 편집기를 이어서 연다
+    storeDraft();
+    el.scrollIntoView({ block: 'nearest' });
+  };
+
   let openRequest = 0;
 
-  const openAt = async (el: HTMLElement, x: number, y: number) => {
+  const openAt = async ({ target, offsetX, offsetY }: Press) => {
     const request = ++openRequest;
     if (!(await commit()) || isStale || !isActive) return;
     if (request !== openRequest) return;
+    const el = target.isConnected
+      ? target
+      : article.querySelector<HTMLElement>(
+          `[data-src-range="${target.dataset.srcRange}"]`,
+        );
+    if (!el) return;
+    const { left, top } = el.getBoundingClientRect();
     const opened = open(el);
     if (!opened) {
       panel.showError('이 블록은 편집할 수 없습니다.');
@@ -286,9 +375,74 @@ export const initPostEditor = async (): Promise<void> => {
     }
     const { view } = opened;
     view.dispatch({
-      selection: { anchor: view.posAtCoords({ x, y }, false) },
+      selection: {
+        anchor: view.posAtCoords(
+          { x: left + offsetX, y: top + offsetY },
+          false,
+        ),
+      },
     });
   };
+
+  const openInsertion = async (findSlot: () => Slot | undefined) => {
+    const request = ++openRequest;
+    if (!(await commit()) || isStale || !isActive) return;
+    if (request !== openRequest) return;
+    const slot = findSlot();
+    if (slot) insertAt(slot);
+    else panel.showError('이 위치에는 블록을 추가할 수 없습니다.');
+  };
+
+  const insertBelow = async () => {
+    if (!session) return;
+    const { el } = session;
+    await openInsertion(() =>
+      el.isConnected
+        ? findSlotBelow(article, el)
+        : findSlotNear(getRange(el).end),
+    );
+  };
+
+  const removeBlock = async (block: Block) => {
+    openRequest++;
+    if (committing) await committing;
+    if (session && block.first.contains(session.el)) close(session, true);
+    if (!(await commit()) || isStale || !block.first.isConnected) return;
+    isStale = true;
+    // 편집기를 닫으며 되살아난 원래 내용이 지워지기 전에 잠깐 보이지 않게 한다
+    block.first.style.visibility = 'hidden';
+    const isRemoved = await enqueue(() => {
+      const { start, end } = getRange(block.first);
+      const expected = readSource(block.first);
+      return submitBlock({ start, end, expected, text: '' }, (result) => {
+        accept(result, end);
+        removeBlockNodes(block);
+        syncHistory();
+      });
+    });
+    isStale = false;
+    if (!isRemoved) block.first.style.removeProperty('visibility');
+  };
+
+  const removeEditing = async () => {
+    if (!session) return;
+    if (session.slot) {
+      cancel();
+      return;
+    }
+    const block = findBlockOf(article, session.el);
+    if (block) await removeBlock(block);
+    else panel.showError('이 블록은 삭제할 수 없습니다.');
+  };
+
+  const inserter = createInserter({
+    article,
+    isEnabled: () => isActive && !isStale,
+    onInsert: (slot) =>
+      void openInsertion(() =>
+        slot.anchor.isConnected ? slot : findSlotNear(getSlotOffset(slot)),
+      ),
+  });
 
   const moveHistory = async (action: 'undo' | 'redo') => {
     if (committing) return;
@@ -310,30 +464,28 @@ export const initPostEditor = async (): Promise<void> => {
       panel.showError(result.error);
       return;
     }
-    // 화면의 위치 정보가 파일과 어긋나므로 새로고침 전까지 편집기를 열지 않는다
+    // 화면의 위치 정보가 파일과 어긋나므로 본문이 갱신될 때까지 편집기를 열지 않는다
     isStale = true;
     current = result;
     syncHistory();
-    setTimeout(() => location.reload(), RELOAD_FALLBACK_MS);
+    reloadTimer = setTimeout(() => location.reload(), RELOAD_FALLBACK_MS);
   };
 
   const findTarget = (node: Element) => {
+    if (session?.el.contains(node)) return session.el;
     if (title?.contains(node)) return title;
     if (!article.contains(node)) return undefined;
     const target = node.closest<HTMLElement>(RANGE);
     if (target) return target;
-    // <p> 안의 <figure>는 HTML 파서가 밖으로 꺼내 빈 <p>의 형제로 만든다
-    let sibling = node.closest('.mdx > figure')?.previousElementSibling;
-    while (sibling && !sibling.matches(RANGE)) {
-      sibling = sibling.previousElementSibling;
-    }
-    return sibling?.tagName === 'P' ? (sibling as HTMLElement) : undefined;
+    const owner = findBlockOf(article, node)?.first;
+    return owner?.matches(RANGE) ? owner : undefined;
   };
 
   const setActive = (next: boolean) => {
     isActive = next;
     document.documentElement.toggleAttribute('data-post-editing', next);
     panel.setActive(next);
+    if (!next) inserter.hide();
     if (next) sessionStorage.setItem(ACTIVE_KEY, '1');
     else sessionStorage.removeItem(ACTIVE_KEY);
   };
@@ -343,17 +495,19 @@ export const initPostEditor = async (): Promise<void> => {
     setActive(!isActive);
   };
 
+  const takePress = trackPress({ isEnabled: () => isActive, findTarget });
+
   // medium-zoom과 링크보다 먼저 클릭을 가로채도록 window의 capture에 붙인다
   window.addEventListener(
     'click',
     (e) => {
-      if (!isActive || !(e.target instanceof Element)) return;
-      const target = findTarget(e.target);
-      if (!target) return;
+      if (!isActive) return;
+      const press = takePress(e);
+      if (!press) return;
       e.preventDefault();
       e.stopPropagation();
-      if (target === session?.el) return;
-      void openAt(target, e.clientX, e.clientY);
+      if (press.target === session?.el) return;
+      void openAt(press);
     },
     { capture: true },
   );
@@ -379,17 +533,22 @@ export const initPostEditor = async (): Promise<void> => {
     { capture: true },
   );
 
-  const restoreDraft = () => {
-    const stored = sessionStorage.getItem(DRAFT_KEY);
-    if (!stored) return;
-    const draft = JSON.parse(stored) as Draft;
-    if (draft.file !== file) return;
-    sessionStorage.removeItem(DRAFT_KEY);
+  const restoreInsertion = (draft: Draft, side: Slot['side']) => {
+    const slot =
+      findSlotByAnchor(article, current.source, side, draft.expected) ??
+      findSlotNear(draft.start!);
+    if (slot) insertAt(slot, draft);
+    else drafts.keepLost(draft.text);
+  };
 
-    const readSource = (el: HTMLElement) => {
-      const { start, end } = getRange(el);
-      return current.source.slice(start, end);
-    };
+  const restoreDraft = () => {
+    const draft = drafts.take();
+    if (!draft || draft.savedSource === current.source) return;
+    if (draft.side) {
+      restoreInsertion(draft, draft.side);
+      return;
+    }
+
     const blocks = [...article.querySelectorAll<HTMLElement>(RANGE)];
     const original =
       draft.start === null
@@ -412,16 +571,17 @@ export const initPostEditor = async (): Promise<void> => {
       return;
     }
 
-    const previous = sessionStorage.getItem(lostDraftKey);
-    const text = previous ? `${previous}\n\n${draft.text}` : draft.text;
-    sessionStorage.setItem(lostDraftKey, text);
+    drafts.keepLost(draft.text);
   };
+
+  import.meta.hot?.on('post-editor:refresh', () => void enqueue(refresh));
+  import.meta.hot?.send('post-editor:open', { file });
 
   syncHistory();
   if (isActive) {
     setActive(true);
     restoreDraft();
   }
-  const lostDraft = sessionStorage.getItem(lostDraftKey);
+  const lostDraft = drafts.readLost();
   if (lostDraft) panel.showLostDraft(lostDraft);
 };

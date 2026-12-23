@@ -43,7 +43,7 @@ const { title, date, updatedDate, tags } = post.data;
 const description =
   post.data.description || contentToDescription(post.body ?? '');
 
-const { Content } = await render(post);
+const { Content, remarkPluginFrontmatter } = await render(post);
 
 const pathname = removeTrailingSlash(Astro.url.pathname);
 
@@ -99,6 +99,9 @@ const i18nJsonLd = noI18n
   <article
     class="mdx mt-14"
     data-src-file={import.meta.env.DEV ? post.filePath : undefined}
+    data-src-version={import.meta.env.DEV
+      ? remarkPluginFrontmatter.sourceVersion
+      : undefined}
   >
     <Content components={{ img: PostImage, ImageGallery }} />
   </article>

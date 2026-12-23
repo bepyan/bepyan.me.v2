@@ -13,7 +13,6 @@ import {
   Prec,
 } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
-import type { MarkdownConfig } from '@lezer/markdown';
 
 import { type BlockKind, livePreview } from './live-preview';
 
@@ -55,8 +54,12 @@ const SINGLE_TILDE = {
   mark: 'StrikethroughMark',
 };
 
+type MarkdownExtension = NonNullable<
+  NonNullable<Parameters<typeof markdown>[0]>['extensions']
+>;
+
 /** remark-gfm은 `~물결 하나~`도 취소선으로 해석한다. */
-const singleTildeStrikethrough: MarkdownConfig = {
+const singleTildeStrikethrough: MarkdownExtension = {
   parseInline: [
     {
       name: 'SingleTilde',

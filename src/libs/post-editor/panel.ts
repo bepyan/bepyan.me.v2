@@ -4,8 +4,9 @@ export interface Panel {
   setActive: (isActive: boolean) => void;
   setBusy: (isBusy: boolean) => void;
   setHistory: (history: { canUndo: boolean; canRedo: boolean }) => void;
-  showError: (message: string, lostDraft?: string) => void;
+  showError: (message: string) => void;
   hideError: () => void;
+  showLostDraft: (draft: string) => void;
 }
 
 interface PanelOptions {
@@ -13,6 +14,7 @@ interface PanelOptions {
   onToggle: () => void;
   onUndo: () => void;
   onRedo: () => void;
+  onDismissLostDraft: () => void;
 }
 
 const ERROR_MS = 6000;
@@ -35,6 +37,7 @@ export const createPanel = ({
   onToggle,
   onUndo,
   onRedo,
+  onDismissLostDraft,
 }: PanelOptions): Panel => {
   const root = document.createElement('aside');
   root.className = 'pe-panel';
@@ -50,9 +53,11 @@ export const createPanel = ({
         </div>
       </div>
     </div>
-    <div class="pe-notice" role="alert" hidden>
-      <span></span>
+    <div class="pe-notice" role="alert" data-notice="error" hidden></div>
+    <div class="pe-notice" role="alert" data-notice="lost-draft" hidden>
+      <span>파일이 바뀌어 초안을 이어서 열지 못했습니다.</span>
       <textarea rows="4" readonly aria-label="저장하지 못한 초안"></textarea>
+      <button type="button" class="pe-dismiss">초안 지우기</button>
     </div>`;
 
   const bar = root.querySelector<HTMLElement>('.pe-bar')!;
@@ -60,9 +65,8 @@ export const createPanel = ({
   const tray = root.querySelector<HTMLElement>('.pe-tray')!;
   const undo = root.querySelector<HTMLButtonElement>('[data-action="undo"]')!;
   const redo = root.querySelector<HTMLButtonElement>('[data-action="redo"]')!;
-  const notice = root.querySelector<HTMLElement>('.pe-notice')!;
-  const message = notice.querySelector('span')!;
-  const draft = notice.querySelector('textarea')!;
+  const error = root.querySelector<HTMLElement>('[data-notice="error"]')!;
+  const lost = root.querySelector<HTMLElement>('[data-notice="lost-draft"]')!;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const setActive = (next: boolean) => {
@@ -73,7 +77,7 @@ export const createPanel = ({
 
   const hideError = () => {
     clearTimeout(timer);
-    notice.hidden = true;
+    error.hidden = true;
   };
 
   enableCornerDrag(root, bar);
@@ -83,6 +87,10 @@ export const createPanel = ({
   trigger.addEventListener('click', onToggle);
   undo.addEventListener('click', onUndo);
   redo.addEventListener('click', onRedo);
+  lost.querySelector('button')!.addEventListener('click', () => {
+    lost.hidden = true;
+    onDismissLostDraft();
+  });
 
   setActive(isActive);
   document.body.append(root);
@@ -94,14 +102,16 @@ export const createPanel = ({
       undo.disabled = !canUndo;
       redo.disabled = !canRedo;
     },
-    showError: (text, lostDraft) => {
+    showError: (message) => {
       clearTimeout(timer);
-      message.textContent = text;
-      draft.hidden = lostDraft === undefined;
-      draft.value = lostDraft ?? '';
-      notice.hidden = false;
-      if (lostDraft === undefined) timer = setTimeout(hideError, ERROR_MS);
+      error.textContent = message;
+      error.hidden = false;
+      timer = setTimeout(hideError, ERROR_MS);
     },
     hideError,
+    showLostDraft: (draft) => {
+      lost.querySelector('textarea')!.value = draft;
+      lost.hidden = false;
+    },
   };
 };

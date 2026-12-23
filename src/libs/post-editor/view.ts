@@ -6,7 +6,12 @@ import {
 } from '@codemirror/commands';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { indentUnit } from '@codemirror/language';
-import { EditorState, type Extension, Prec } from '@codemirror/state';
+import {
+  Compartment,
+  EditorState,
+  type Extension,
+  Prec,
+} from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 import type { MarkdownConfig } from '@lezer/markdown';
 
@@ -23,6 +28,14 @@ interface EditorViewOptions {
   onCancel: () => void;
   onChange: () => void;
 }
+
+const readOnly = new Compartment();
+
+export const setReadOnly = (view: EditorView, isReadOnly: boolean): void => {
+  view.dispatch({
+    effects: readOnly.reconfigure(EditorState.readOnly.of(isReadOnly)),
+  });
+};
 
 const singleLine = EditorState.transactionFilter.of((tr) =>
   tr.newDoc.lines > 1 ? [] : tr,
@@ -104,6 +117,7 @@ export const createEditorView = ({
       ]),
     ),
     history(),
+    readOnly.of([]),
     EditorState.tabSize.of(2),
     indentUnit.of(getIndentUnit(kind, doc)),
     EditorView.contentAttributes.of({

@@ -501,7 +501,7 @@ export const livePreview = (options: LivePreviewOptions) =>
   StateField.define({
     create: (state) => buildDecorations(state, options),
     update: (value, tr) =>
-      tr.docChanged || tr.selection
+      tr.docChanged || tr.selection || tr.reconfigured
         ? buildDecorations(tr.state, options)
         : value,
     provide: (field) => [

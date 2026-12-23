@@ -4,7 +4,7 @@ import { redo, redoDepth, undo, undoDepth } from '@codemirror/commands';
 import type { EditorView } from '@codemirror/view';
 
 import { createPanel } from './panel';
-import { createEditorView, type EditorKind } from './view';
+import { createEditorView, type EditorKind, setReadOnly } from './view';
 
 const ACTIVE_KEY = 'post-editor:active';
 const DRAFT_KEY = 'post-editor:draft';
@@ -34,6 +34,7 @@ interface Session {
   expected: string;
   view: EditorView;
   getText: () => string;
+  setLocked: (isLocked: boolean) => void;
   restore: () => void;
 }
 
@@ -91,6 +92,23 @@ const parseCode = (source: string): CodeParts | undefined => {
   };
 };
 
+/** 본문에 바깥 펜스를 닫는 줄이 있으면 펜스를 그보다 길게 늘린다. */
+const formatCode = ({ open, info, code, close }: CodeParts) => {
+  const marker = open.trimEnd();
+  const closers = code.matchAll(/^ {0,3}(`{3,}|~{3,})[ \t]*$/gm);
+  const longest = Math.max(
+    0,
+    ...[...closers]
+      .map((match) => match[1])
+      .filter((fence) => fence[0] === marker[0])
+      .map((fence) => fence.length),
+  );
+  const body = code ? `${code}\n` : '';
+  if (longest < marker.length) return `${open}${info}\n${body}${close}`;
+  const fence = marker[0].repeat(longest + 1);
+  return `${fence}${open.slice(marker.length)}${info}\n${body}${fence}`;
+};
+
 const createInfoInput = (value: string) => {
   const input = document.createElement('input');
   input.className = 'pe-code-info';
@@ -106,6 +124,7 @@ export const initPostEditor = async (): Promise<void> => {
   const file = article?.dataset.srcFile;
   if (!article || !file?.endsWith('.mdx')) return;
   const title = document.querySelector<HTMLElement>('main header h1');
+  const lostDraftKey = `post-editor:lost-draft:${file}`;
 
   const post = (await fetch(
     `/__post/source?file=${encodeURIComponent(file)}`,
@@ -167,6 +186,7 @@ export const initPostEditor = async (): Promise<void> => {
       end,
       expected,
       text,
+      isCell: getKind(el) === 'cell',
     });
     if (result.ok) {
       accept(result, end);
@@ -182,13 +202,20 @@ export const initPostEditor = async (): Promise<void> => {
     onToggle: () => void toggle(),
     onUndo: () => void moveHistory('undo'),
     onRedo: () => void moveHistory('redo'),
+    onDismissLostDraft: () => sessionStorage.removeItem(lostDraftKey),
   });
+
+  const hasUnsavedText = () =>
+    session !== undefined && session.getText() !== session.expected;
 
   const syncHistory = () => {
     const state = session?.view.state;
     panel.setHistory({
       canUndo: current.canUndo || (state ? undoDepth(state) > 0 : false),
-      canRedo: current.canRedo || (state ? redoDepth(state) > 0 : false),
+      // 저장하면 서버의 다시 실행 이력이 비워지므로 고친 내용이 있으면 파일 단위로는 막는다
+      canRedo:
+        (current.canRedo && !hasUnsavedText()) ||
+        (state ? redoDepth(state) > 0 : false),
     });
   };
 
@@ -240,18 +267,23 @@ export const initPostEditor = async (): Promise<void> => {
       return true;
     }
     storeDraft();
+    target.setLocked(true);
     const isSaved = await enqueue(() =>
       target.kind === 'title'
         ? saveTitle(target.expected, text)
         : saveBlock(target.el, target.expected, text),
     );
-    if (isSaved) close(target, false);
-    else target.view.focus();
+    if (isSaved) {
+      close(target, false);
+    } else {
+      target.setLocked(false);
+      target.view.focus();
+    }
     return isSaved;
   };
 
   const cancel = () => {
-    if (!session) return;
+    if (!session || committing) return;
     close(session, true);
     panel.hideError();
   };
@@ -298,8 +330,7 @@ export const initPostEditor = async (): Promise<void> => {
     const getText = () => {
       const doc = view.state.doc.toString();
       if (parts) {
-        const body = doc ? `${doc}\n` : '';
-        return `${parts.open}${info!.value.trim()}\n${body}${parts.close}`;
+        return formatCode({ ...parts, info: info!.value.trim(), code: doc });
       }
       if (kind === 'cell') return doc.trim().replace(/(?<!\\)\|/g, '\\|');
       return doc.trim() ? doc.replace(/\s+$/, '') : '';
@@ -317,7 +348,14 @@ export const initPostEditor = async (): Promise<void> => {
       },
       { signal },
     );
-    info?.addEventListener('input', storeDraft, { signal });
+    info?.addEventListener(
+      'input',
+      () => {
+        storeDraft();
+        syncHistory();
+      },
+      { signal },
+    );
     info?.addEventListener(
       'keydown',
       (e) => {
@@ -335,6 +373,10 @@ export const initPostEditor = async (): Promise<void> => {
       expected,
       view,
       getText,
+      setLocked: (isLocked) => {
+        setReadOnly(view, isLocked);
+        if (info) info.readOnly = isLocked;
+      },
       restore: () => {
         listeners.abort();
         view.destroy();
@@ -354,8 +396,12 @@ export const initPostEditor = async (): Promise<void> => {
     return session;
   };
 
+  let openRequest = 0;
+
   const openAt = async (el: HTMLElement, x: number, y: number) => {
-    if (!(await commit()) || isStale) return;
+    const request = ++openRequest;
+    if (!(await commit()) || isStale || !isActive) return;
+    if (request !== openRequest) return;
     const opened = open(el);
     if (!opened) {
       panel.showError('이 블록은 편집할 수 없습니다.');
@@ -368,6 +414,7 @@ export const initPostEditor = async (): Promise<void> => {
   };
 
   const moveHistory = async (action: 'undo' | 'redo') => {
+    if (committing) return;
     if (session) {
       const { view } = session;
       const [move, depth] =
@@ -376,6 +423,7 @@ export const initPostEditor = async (): Promise<void> => {
         move(view);
         return;
       }
+      if (action === 'redo' && hasUnsavedText()) return;
       if (!(await commit())) return;
     }
     const result = await enqueue(() => send('/__post/history', { action }));
@@ -454,23 +502,37 @@ export const initPostEditor = async (): Promise<void> => {
     if (draft.file !== file) return;
     sessionStorage.removeItem(DRAFT_KEY);
 
-    const el =
+    const readSource = (el: HTMLElement) => {
+      const { start, end } = getRange(el);
+      return current.source.slice(start, end);
+    };
+    const blocks = [...article.querySelectorAll<HTMLElement>(RANGE)];
+    const original =
       draft.start === null
         ? title
-        : [...article.querySelectorAll<HTMLElement>(RANGE)].find(
-            (candidate) => getRange(candidate).start === draft.start,
-          );
+        : blocks.find((block) => getRange(block).start === draft.start);
     const source =
-      draft.start === null
-        ? current.title
-        : el && current.source.slice(getRange(el).start, getRange(el).end);
-    if (el && source === draft.expected) {
-      open(el, draft);
+      draft.start === null ? current.title : original && readSource(original);
+    if (original && source === draft.expected) {
+      open(original, draft);
       storeDraft();
       return;
     }
     if (source === draft.text || draft.text === draft.expected) return;
-    panel.showError('파일이 바뀌어 초안을 이어서 열지 못했습니다.', draft.text);
+
+    // 앞부분이 바뀌어 위치만 밀렸으면 원문이 같은 유일한 블록에서 이어 간다
+    const moved =
+      draft.start === null
+        ? []
+        : blocks.filter((block) => readSource(block) === draft.expected);
+    if (moved.length === 1) {
+      open(moved[0], draft);
+      storeDraft();
+      return;
+    }
+    const previous = sessionStorage.getItem(lostDraftKey);
+    const text = previous ? `${previous}\n\n${draft.text}` : draft.text;
+    sessionStorage.setItem(lostDraftKey, text);
   };
 
   syncHistory();
@@ -478,4 +540,6 @@ export const initPostEditor = async (): Promise<void> => {
     setActive(true);
     restoreDraft();
   }
+  const lostDraft = sessionStorage.getItem(lostDraftKey);
+  if (lostDraft) panel.showLostDraft(lostDraft);
 };

@@ -337,6 +337,15 @@
   outline: none;
 }
 
+.pe-dismiss {
+  justify-self: end;
+  color: var(--text-second);
+}
+
+.pe-dismiss:hover {
+  color: var(--text-body);
+}
+
 @keyframes pe-pulse {
   50% {
     opacity: 0.4;

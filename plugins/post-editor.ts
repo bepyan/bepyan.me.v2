@@ -19,6 +19,7 @@ const payloadSchema = z.discriminatedUnion('type', [
     end: z.number().int().nonnegative(),
     expected: z.string().min(1),
     text: z.string(),
+    isCell: z.boolean(),
   }),
   z.object({
     type: z.literal('title'),
@@ -100,11 +101,16 @@ const conflict = () =>
   new EditError(409, '파일 내용이 화면과 달라 저장하지 않았습니다.');
 
 const editBlock = (source: string, payload: BlockPayload) => {
-  const { start, end, expected, text } = payload;
+  const { start, end, expected, text, isCell } = payload;
   if (source.slice(start, end) !== expected) throw conflict();
   const before = source.slice(0, start);
   const after = source.slice(end);
   if (text) return before + text + after;
+  if (isCell) {
+    // 행 앞의 |가 생략된 표에서 첫 셀을 비우면 다음 셀이 첫 열로 당겨진다
+    const isRowStart = /(^|\n)[ \t]*$/.test(before);
+    return before + (isRowStart ? '| ' : '') + after;
+  }
   const rest = after.replace(/^\n+/, '');
   return rest ? before + rest : before.trimEnd() + '\n';
 };

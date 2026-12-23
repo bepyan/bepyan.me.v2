@@ -21,7 +21,8 @@ export const parseCode = (source: string): CodeParts | undefined => {
 /** 본문에 바깥 펜스를 닫는 줄이 있으면 펜스를 그보다 길게 늘린다. */
 export const formatCode = ({ open, info, code, close }: CodeParts): string => {
   const marker = open.trimEnd();
-  const closers = code.matchAll(/^ {0,3}(`{3,}|~{3,})[ \t]*$/gm);
+  // MDX는 들여쓰기 코드가 없어 4칸 이상 들여쓴 펜스도 블록을 닫는다
+  const closers = code.matchAll(/^[ \t]*(`{3,}|~{3,})[ \t]*$/gm);
   const longest = Math.max(
     0,
     ...[...closers]

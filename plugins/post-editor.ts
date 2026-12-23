@@ -114,9 +114,10 @@ const editBlock = (source: string, payload: BlockPayload) => {
   const after = source.slice(end);
   if (text) return before + text + after;
   if (isCell) {
-    // 행 앞의 |가 생략된 표에서 첫 셀을 비우면 다음 셀이 첫 열로 당겨진다
+    // 행 양 끝의 |가 생략된 표에서 끝 셀을 비우면 열이 당겨지거나 줄어든다
     const isRowStart = /(^|\n)[ \t]*$/.test(before);
-    return before + (isRowStart ? '| ' : '') + after;
+    const isRowEnd = /^[ \t]*(\n|$)/.test(after);
+    return before + (isRowStart ? '| ' : '') + (isRowEnd ? ' |' : '') + after;
   }
   const rest = after.replace(/^\n+/, '');
   return rest ? before + rest : before.trimEnd() + '\n';

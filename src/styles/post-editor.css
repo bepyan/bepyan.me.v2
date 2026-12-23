@@ -13,13 +13,13 @@
   outline-offset: 4px;
 }
 
-[data-pe-editing] .cm-editor.cm-editor {
+.pe-editor.cm-editor.cm-editor {
   display: block;
   text-indent: 0;
   outline: none;
 }
 
-[data-pe-editing] .cm-scroller.cm-scroller {
+.pe-editor .cm-scroller.cm-scroller {
   display: block;
   height: auto;
   overflow: visible;
@@ -27,24 +27,24 @@
   line-height: inherit;
 }
 
-[data-pe-editing] .cm-content.cm-content {
+.pe-editor .cm-content.cm-content {
   display: block;
   min-height: 0;
   padding: 0;
   caret-color: currentcolor;
 }
 
-[data-pe-editing] .cm-lineWrapping.cm-lineWrapping {
+.pe-editor .cm-lineWrapping.cm-lineWrapping {
   word-break: inherit;
   overflow-wrap: inherit;
   white-space: pre-wrap;
 }
 
-[data-pe-editing] .cm-line.cm-line {
+.pe-editor .cm-line.cm-line {
   padding: 0;
 }
 
-[data-pe-editing] .cm-widgetBuffer.cm-widgetBuffer {
+.pe-editor .cm-widgetBuffer.cm-widgetBuffer {
   position: absolute;
 }
 
@@ -124,6 +124,10 @@
   border: 1px solid var(--border);
   border-radius: 6px;
   outline: none;
+}
+
+:not([data-pe-editing]) > .pe-code-info {
+  display: none;
 }
 
 .pe-code-info:focus {

@@ -123,6 +123,7 @@ export const createEditorView = ({
     readOnly.of([]),
     EditorState.tabSize.of(2),
     indentUnit.of(getIndentUnit(kind, doc)),
+    EditorView.editorAttributes.of({ class: 'pe-editor' }),
     EditorView.contentAttributes.of({
       'aria-label': '원본 마크다운 편집',
       spellcheck: 'false',

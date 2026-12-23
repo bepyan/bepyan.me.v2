@@ -10,7 +10,7 @@ tags:
 While browsing the web, I came across the idea of **dotfiles**.
 It refers to a Git repository that manages your development environment settings. The name probably comes from config files that start with a dot, like `.zshrc`.
 
-I like to set up a new machine from a clean slate, without migrating anything over. The idea appealed to me, so I built [my own dotfiles](https://github.com/bepyan/dotfiles).
+I like to set up a new machine from a clean slate, without migrating anything over. I wanted to capture that repeated process in code, so I built [my own dotfiles](https://github.com/bepyan/dotfiles).
 
 ## Why Dotfiles
 
@@ -48,7 +48,7 @@ So what kinds of settings can you manage with dotfiles?
 
 ### 1) Config Files
 
-As a rule, I manage files that start with `.` in the home directory by symlinking them.
+In general, you can manage files that start with `.` in the home directory by symlinking them.
 
 ```shell
 # ln -s <original> <where to put the link>
@@ -84,7 +84,7 @@ source /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 }
 ```
 
-A few configuration tips are worth a look too.
+You may also find this configuration tip useful.
 
 - [How to Keep Your Git Commit Identities Separate](/en/post/git-include-if)
 
@@ -189,7 +189,7 @@ Follow `dot/README.md`. The other files are the owner's personal settings, so us
 
 ## Wrapping Up
 
-Honestly, I don't recommend dotfiles to everyone.
+Honestly, I don't recommend [dotfiles](https://github.com/bepyan/dotfiles) to everyone.
 Compared with the cost of maintaining them, the benefits aren't obvious right away.
 
 Still, if you love digging into your own setup, I highly recommend them.

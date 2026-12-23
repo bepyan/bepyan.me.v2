@@ -155,9 +155,8 @@ const applyEdit = async (root: string, payload: Payload) => {
   if (!existsSync(file))
     throw new EditError(404, '발표 자료 파일을 찾을 수 없습니다.');
 
-  // AST의 start/end는 UTF-8 byte offset이라 Buffer 기준으로 자른다.
-  const source = await readFile(file);
-  const { ast, diagnostics } = parse(source.toString('utf8'));
+  const source = await readFile(file, 'utf8');
+  const { ast, diagnostics } = parse(source);
 
   const slides = collectSlides(ast.body);
   if (slides.length !== payload.total) {
@@ -175,9 +174,7 @@ const applyEdit = async (root: string, payload: Payload) => {
 
   const runs = collectTextRuns(target);
   const sourceTexts = runs.map((run) =>
-    normalizeText(
-      decodeEntities(source.subarray(run.start, run.end).toString('utf8')),
-    ),
+    normalizeText(decodeEntities(source.slice(run.start, run.end))),
   );
   const isSameAsPrev =
     sourceTexts.length === payload.prev.length &&
@@ -198,17 +195,16 @@ const applyEdit = async (root: string, payload: Payload) => {
     const next = payload.next[i];
     if (next === payload.prev[i]) continue;
     const run = runs[i];
-    const raw = edited.subarray(run.start, run.end).toString('utf8');
-    edited = Buffer.concat([
-      edited.subarray(0, run.start),
-      Buffer.from(replaceCore(raw, next)),
-      edited.subarray(run.end),
-    ]);
+    const raw = edited.slice(run.start, run.end);
+    edited =
+      edited.slice(0, run.start) +
+      replaceCore(raw, next) +
+      edited.slice(run.end);
   }
   if (edited === source) return;
 
   const options = await prettier.resolveConfig(file);
-  const formatted = await prettier.format(edited.toString('utf8'), {
+  const formatted = await prettier.format(edited, {
     ...options,
     filepath: file,
   });

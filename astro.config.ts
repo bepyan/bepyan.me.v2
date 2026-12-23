@@ -4,7 +4,6 @@ import react from '@astrojs/react';
 import svelte from '@astrojs/svelte';
 import {
   transformerMetaHighlight,
-  transformerMetaWordHighlight,
   transformerNotationDiff,
   transformerNotationErrorLevel,
   transformerNotationFocus,
@@ -24,6 +23,7 @@ import { postEditor } from './plugins/post-editor';
 import { remarkSourcePosition } from './plugins/remark-source-position';
 import { slideEditor } from './plugins/slide-editor';
 import { transformerFragment } from './plugins/transformer-fragment';
+import { transformerMetaWordHighlight } from './plugins/transformer-meta-word-highlight';
 import { SITE } from './src/consts';
 
 export default defineConfig({

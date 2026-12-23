@@ -1,0 +1,200 @@
+---
+title: 'Building My Dotfiles'
+description: 'Declaring my development environment and keeping it in sync across machines.'
+date: 2026-12-23 19:25:26
+draft: false
+tags:
+  - dotfiles
+---
+
+While browsing the web, I came across the idea of **dotfiles**.
+It refers to a Git repository that manages your development environment settings. The name probably comes from config files that start with a dot, like `.zshrc`.
+
+I like to set up a new machine from a clean slate, without migrating anything over. The idea appealed to me, so I built [my own dotfiles](https://github.com/bepyan/dotfiles).
+
+## Why Dotfiles
+
+I use dotfiles for two main reasons.
+
+### 1) Declarative
+
+The first reason is that I can **manage my development environment declaratively**.
+
+Development environments get polluted easily. I forget why I turned on some VS Code option, and tools I installed just to try out are left behind. These days, trying one AI tool after another makes agent settings messy in no time.
+
+With dotfiles, that pollution is easy to spot and clean up. Settings and install lists live in files, so I can check changed options with git diff and find unused tools in the list to remove them.
+
+```zsh title=".config/zsh/init.zsh"
+alias pn=pnpm
+alias cl=claude # [!code --]
+alias cursor='cursor --classic' # [!code ++]
+```
+
+### 2) Single Source of Truth
+
+The second reason is that one repository can be the **single source of truth** (SSOT) for every environment.
+
+With several machines or tools, settings tend to drift apart. If they all point to the originals in the repository, one edit reaches every tool, and other machines only need a pull.
+
+I also set up a new machine with a single command.
+
+```shell
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/bepyan/dotfiles/main/.setup.sh)"
+```
+
+## What's in My Dotfiles
+
+So what kinds of settings can you manage with dotfiles?
+
+### 1) Config Files
+
+As a rule, I manage files that start with `.` in the home directory by symlinking them.
+
+```shell
+# ln -s <original> <where to put the link>
+ln -s ~/dotfiles/.config/ghostty ~/.config/ghostty
+ln -s ~/dotfiles/.config/git/config ~/.gitconfig
+ln -s ~/dotfiles/.config/vscode/settings.json ~/Library/Application\ Support/Cursor/User/settings.json
+```
+
+After that, editing the file in the repository is all it takes to change a setting.
+
+```ini title=".config/ghostty/config"
+theme = ayu
+font-family = "Noto Sans Mono Medium", "D2Coding"
+keybind = shift+enter=text:\n
+```
+
+```zsh title=".config/zsh/init.zsh"
+# alias
+alias pn=pnpm
+alias rm=/opt/homebrew/opt/macos-trash/bin/trash
+
+# plugins
+source /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+source /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+```
+
+```jsonc title=".config/vscode/settings.json"
+{
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.linkedEditing": true,
+  "editor.minimap.enabled": false,
+  "files.autoSave": "onFocusChange",
+}
+```
+
+A few configuration tips are worth a look too.
+
+- [How to Keep Your Git Commit Identities Separate](/en/post/git-include-if)
+
+### 2) AI Agents
+
+Symlinks also let you manage instructions and skills for AI agents in one place. Each tool looks in a different location, but they all read the same original.
+
+```shell
+ln -s ~/dotfiles/.agents ~/.agents
+
+# Instructions
+ln -s ~/.agents/AGENTS.md ~/.claude/CLAUDE.md
+ln -s ~/.agents/AGENTS.md ~/.codex/AGENTS.md
+
+# Skills
+ln -s ~/.agents/skills ~/.claude/skills
+ln -s ~/my-agents/skills/my-skill ~/.agents/skills/my-skill  # a skill I wrote
+```
+
+For third-party skills, I recommend [skills](https://github.com/vercel-labs/skills). Commit only `skills-lock.json`, and you can restore them anywhere.
+
+```shell
+npx skills add tt-a1i/archify  # install to .agents/skills (ignored by .gitignore)
+npx skills install             # restore from skills-lock.json
+```
+
+### 3) Software
+
+Many developers manage their software with [Homebrew](https://brew.sh/). Add a Brewfile, and the list of what to install becomes a file you can manage too.
+
+```shell
+brew bundle dump     # save what is installed now to a Brewfile
+brew bundle install  # install what the Brewfile lists
+```
+
+One file covers everything from CLI tools to App Store apps.
+
+```ruby title="Brewfile"
+brew "bat"      # replace cat
+brew "ripgrep"  # replace grep
+
+cask "ghostty"
+cask "raycast"
+cask "font-pretendard"
+
+mas "Xcode", id: 497799835
+```
+
+Editor extensions work the same way.
+
+```ruby title="Brewfile.vscode"
+vscode "astro-build.astro-vscode"
+vscode "bradlc.vscode-tailwindcss"
+vscode "unifiedjs.vscode-mdx"
+```
+
+Some tools recommend their official install script over Homebrew, so I manage those in a separate script.
+
+```shell
+command -v bun >/dev/null || curl -fsSL https://bun.com/install | bash
+command -v claude >/dev/null || curl -fsSL https://claude.ai/install.sh | bash
+```
+
+### 4) macOS
+
+You can also use commands to change macOS system settings, such as those for Finder, the Dock, and the keyboard.
+
+```shell
+# Hide the Dock automatically
+defaults write com.apple.dock autohide -bool true
+
+# Show the clock in 24-hour time
+defaults write NSGlobalDomain AppleICUForce24HourTime -bool true
+```
+
+I've collected the settings I use in the post below.
+
+- [Managing macOS System Settings with Code](/en/post/macos-defaults)
+
+## How I Maintain Them
+
+As settings pile up, running commands one by one gets tedious. I tried bundling them into shell scripts, but running those again wiped out my existing settings, so I gradually stopped using them.
+
+So I built [`dot`](https://github.com/bepyan/dotfiles/tree/main/dot), a CLI that gives the same result no matter how many times you run it.
+
+```shell
+dot apply   # match the declared state
+dot update  # upgrade versions
+dot doctor  # check what differs from the declaration
+```
+
+With the prompt below, you can easily build dotfiles of your own.
+
+```md
+Create my own dotfiles repository by copying `dot/` from https://github.com/bepyan/dotfiles.
+Follow `dot/README.md`. The other files are the owner's personal settings, so use them only as a structural reference.
+
+1. Look through my current config files and Homebrew packages, then ask me what to include.
+2. Build the repository with what I pick. Leave out secrets such as tokens.
+3. Show me the result of `dot apply --dry-run`, and apply it only after I confirm.
+```
+
+## Wrapping Up
+
+Honestly, I don't recommend dotfiles to everyone.
+Compared with the cost of maintaining them, the benefits aren't obvious right away.
+
+Still, if you love digging into your own setup, I highly recommend them.
+
+## Further Reading
+
+- https://dotfiles.github.io/inspiration
+- https://github.com/dmmulroy/.dotfiles

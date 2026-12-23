@@ -1,12 +1,19 @@
 ---
+import { existsSync } from 'node:fs';
+
 import { PagefindRaycast } from '~/components/pagefind-raycast';
+
+const hasPagefind =
+  import.meta.env.PROD || existsSync('public/pagefind/pagefind.js');
 ---
 
-<script is:inline>
-  window.addEventListener('DOMContentLoaded', async () => {
-    window.pagefind = await import('/pagefind/pagefind.js');
-    window.pagefind.init();
-  });
+<script is:inline define:vars={{ hasPagefind }}>
+  if (hasPagefind) {
+    window.addEventListener('DOMContentLoaded', async () => {
+      window.pagefind = await import('/pagefind/pagefind.js');
+      window.pagefind.init();
+    });
+  }
 </script>
 
 <PagefindRaycast client:idle />

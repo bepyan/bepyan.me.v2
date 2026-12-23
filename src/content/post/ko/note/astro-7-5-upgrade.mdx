@@ -1,0 +1,91 @@
+---
+title: 'Astro 7.5로 올리며 확인한 것들'
+description: 'Astro를 7.0.3에서 7.5.3으로 올렸습니다. 빌드는 통과했지만 타입 검사와 한글 슬라이드 편집기가 깨졌고, 그 원인과 해결 방법을 정리합니다.'
+date: 2026-12-23 16:56:00
+draft: false
+tags:
+  - astro
+  - shiki
+  - sharp
+---
+
+이 블로그의 Astro를 7.0.3에서 7.5.3으로 올렸습니다. 같은 7 버전대라 금방 끝날 줄 알았고, 실제로 버전만 올려도 빌드는 통과했습니다.
+
+그런데 **타입 검사에서 에러 9개가 나왔고, 개발용 슬라이드 편집기는 한 장도 고칠 수 없게 됐습니다.**
+
+## 올린 버전
+
+| 패키지                     | 이전   | 이후   |
+| -------------------------- | ------ | ------ |
+| `astro`                    | 7.0.3  | 7.5.3  |
+| `@astrojs/mdx`             | 7.0.0  | 8.2.1  |
+| `@astrojs/react`           | 6.0.0  | 7.1.11 |
+| `@astrojs/svelte`          | 9.0.0  | 9.1.7  |
+| `@astrojs/markdown-remark` | 7.2.0  | 7.4.0  |
+| `@astrojs/rss`             | 4.0.18 | 4.0.20 |
+| `@astrojs/compiler-rs`     | 0.2.3  | 0.6.0  |
+| `shiki`                    | 4.0.2  | 4.8.2  |
+| `sharp`                    | 0.33.5 | 0.35.6 |
+
+메이저가 오른 패키지는 둘입니다.
+
+- `@astrojs/mdx` 8은 MDX 처리를 Markdown 프로세서로 옮겼습니다. `unified()`를 쓴다면 `@astrojs/markdown-remark`를 7.3 이상으로 함께 올려야 합니다.
+- `@astrojs/react` 7은 `babel` 옵션을 없앴습니다. 이 옵션을 쓰지 않았다면 바꿀 설정이 없습니다.
+
+Astro 7.4.2부터는 Node 22.23.4 이상이 필요합니다. 배포 환경도 22.x에서 26.x로 바꿨습니다.
+
+## 한글이 있으면 어긋나는 위치
+
+슬라이드 편집기는 `@astrojs/compiler-rs`의 `parse()`로 글자의 위치를 찾아 `.astro` 파일을 고칩니다. 이 위치의 단위가 [0.4.0](https://github.com/withastro/compiler-rs/releases)에서 **UTF-8 바이트에서 UTF-16 단위로** 바뀌었습니다.
+
+영문은 두 단위가 같지만 한글은 다릅니다.
+
+```js
+Buffer.byteLength('한글'); // 6
+'한글'.length; // 2
+```
+
+기존 코드는 바이트를 기준으로 잘라서, 앞에 한글이 있을 때마다 위치가 밀렸습니다. 이제 문자열을 그대로 자르면 됩니다.
+
+```js
+// 이전
+const source = await readFile(file);
+source.subarray(node.start, node.end).toString('utf8');
+
+// 이후
+const source = await readFile(file, 'utf8');
+source.slice(node.start, node.end);
+```
+
+글자가 있는 슬라이드 49장으로 확인해 보니, 고칠 수 있는 장표가 48장에서 0장으로 줄었다가 수정 후 48장으로 돌아왔습니다. 나머지 한 장은 원래 편집할 수 없는 구조입니다.
+
+편집기가 저장하기 전에 화면과 소스의 글자를 비교하고 있어서, 위치가 어긋나도 **파일을 망가뜨리지 않고 저장을 거절**했습니다.
+
+## 두 벌로 설치된 shiki
+
+타입 에러는 모두 `astro.config.ts`의 shiki transformer에서 나왔습니다. 직접 설치한 shiki는 4.0.2에 머물고 Astro는 4.8.2를 따로 설치해, 이름은 같아도 서로 다른 타입이 됐기 때문입니다.
+
+shiki 관련 패키지의 버전을 맞추고, 같은 이유로 갈라진 `@types/hast`도 올렸습니다.
+
+```shell
+bun add -d shiki@^4.6.1 @shikijs/transformers@^4.6.1 @shikijs/twoslash@^4.6.1 @types/hast@^3.0.5
+```
+
+## sharp도 함께
+
+7.0.3 이후 고쳐진 보안 문제 중에는 [AVIF 이미지 최적화의 원격 코드 실행](https://github.com/withastro/astro/security/advisories/GHSA-26w7-cxv4-gfx2)이 있습니다. 신뢰할 수 없는 AVIF를 처리할 때 생기는 문제라 정적 블로그에서는 위험이 낮습니다.
+
+다만 `sharp`를 직접 설치했다면 **Astro를 올려도 그 버전은 그대로**입니다. 그래서 따로 올렸습니다.
+
+## 산출물 비교하기
+
+임시 폴더에 이전 버전과 새 버전을 각각 빌드해 `dist`를 비교했습니다.
+
+- 페이지 구성과 OG 이미지는 같습니다.
+- 본문은 CSS 코드 블록 하나의 강조 방식과 빌드 시각만 달라졌습니다.
+- 이미지 로딩 전에 보이는 블러 배경은 일부 색상값이 조금 달라졌습니다.
+- Node 24와 26에서 모두 빌드됩니다.
+
+## 맺으면서
+
+빌드 통과만 보고 올렸다면 편집기가 깨진 것은 한참 뒤에 알았을 겁니다. 빌드에 포함되지 않는 개발 도구가 있다면 버전을 올릴 때 직접 실행해 보세요.

@@ -1,7 +1,7 @@
 import { computePosition, flip, offset, shift } from '@floating-ui/dom';
 
-const FETCH_DELAY_MS = 150;
-const SHOW_DELAY_MS = 500;
+const FETCH_DELAY_MS = 50;
+const SHOW_DELAY_MS = 250;
 const CLOSE_DELAY_MS = 300;
 const GAP = 6;
 const VIEWPORT_MARGIN = 8;

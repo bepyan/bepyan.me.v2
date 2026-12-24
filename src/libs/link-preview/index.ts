@@ -1,4 +1,4 @@
-import { computePosition, flip, offset, shift } from '@floating-ui/dom';
+import { computePosition, flip, offset, shift, size } from '@floating-ui/dom';
 
 import { ID_PREFIX, isPostPath, toPreviewPath, trimSlash } from './shared';
 
@@ -163,8 +163,8 @@ export const initLinkPreview = (): void => {
     hide();
     shown = request;
     card.replaceChildren(document.importNode(preview, true));
+    card.style.removeProperty('--available-height');
     card.showPopover();
-    scrollToHash(card, link.hash);
 
     const { x, y } = await computePosition(link, card, {
       strategy: 'fixed',
@@ -173,10 +173,20 @@ export const initLinkPreview = (): void => {
         offset(GAP),
         flip({ padding: VIEWPORT_MARGIN }),
         shift({ padding: VIEWPORT_MARGIN }),
+        size({
+          padding: VIEWPORT_MARGIN,
+          apply: ({ availableHeight }) => {
+            card.style.setProperty(
+              '--available-height',
+              `${availableHeight}px`,
+            );
+          },
+        }),
       ],
     });
     card.style.left = `${x}px`;
     card.style.top = `${y}px`;
+    scrollToHash(card, link.hash);
   };
 
   const open = async (link: HTMLAnchorElement, trigger: Trigger) => {

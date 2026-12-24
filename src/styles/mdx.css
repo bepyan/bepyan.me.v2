@@ -514,8 +514,8 @@ pre.astro-code code {
 .link-preview {
   position: fixed;
   inset: auto;
-  width: min(26rem, calc(100vw - 2rem));
-  max-height: min(20rem, 45dvh);
+  width: min(32rem, calc(100vw - 2rem));
+  max-height: min(28rem, var(--available-height, 100dvh));
   padding: 1rem 1.25rem;
   margin: 0;
   overflow: hidden auto;

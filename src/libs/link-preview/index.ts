@@ -1,23 +1,16 @@
 import { computePosition, flip, offset, shift } from '@floating-ui/dom';
 
+import { ID_PREFIX, isPostPath, toPreviewPath, trimSlash } from './shared';
+
 const FETCH_DELAY_MS = 50;
 const SHOW_DELAY_MS = 250;
 const CLOSE_DELAY_MS = 300;
 const GAP = 6;
 const VIEWPORT_MARGIN = 8;
 const SCROLL_MARGIN = 16;
-const ID_PREFIX = 'preview-';
+const PREFETCH_MARGIN = '200px';
 
 const LINK_SELECTOR = '.mdx a[href], [data-link-preview] a[href]';
-const POST_PATH = /^\/(?:en\/)?post\/[^/]+\/?$/;
-const FOCUSABLE =
-  'a, button, input, select, textarea, summary, audio, video, [tabindex]';
-
-interface Preview {
-  title: string;
-  date: string;
-  article: Element;
-}
 
 type Trigger = 'pointer' | 'focus';
 
@@ -28,8 +21,6 @@ interface Request {
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-const toPathname = (pathname: string) => pathname.replace(/\/$/, '');
-
 const decodeHash = (hash: string) => {
   try {
     return decodeURIComponent(hash.slice(1));
@@ -38,63 +29,31 @@ const decodeHash = (hash: string) => {
   }
 };
 
-const resolveUrls = (root: Element, attribute: string, base: string) => {
-  root.querySelectorAll(`[${attribute}]:not(svg *)`).forEach((el) => {
-    const url = URL.parse(el.getAttribute(attribute)!, base);
-    if (url) el.setAttribute(attribute, url.href);
-  });
+const fetchHtml = async (pathname: string) => {
+  const response = await fetch(pathname, { priority: 'low' });
+  return response.ok ? response.text() : null;
 };
 
-const sanitizeArticle = (article: Element, base: string) => {
-  article.className = 'mdx';
-  article
-    .querySelectorAll('script, style, link, template, noscript, iframe')
-    .forEach((el) => el.remove());
-  article
-    .querySelectorAll('astro-island, astro-slot')
-    .forEach((el) => el.replaceWith(...el.childNodes));
+const loadHtml = async (pathname: string) => {
+  if (!import.meta.env.DEV) return fetchHtml(toPreviewPath(pathname));
 
-  resolveUrls(article, 'href', base);
-  resolveUrls(article, 'src', base);
-  resolveUrls(article, 'poster', base);
-
-  article.querySelectorAll('[id]:not(svg *)').forEach((el) => {
-    el.id = `${ID_PREFIX}${el.id}`;
-  });
-  article
-    .querySelectorAll('img')
-    .forEach((el) => el.setAttribute('loading', 'lazy'));
-  article
-    .querySelectorAll(FOCUSABLE)
-    .forEach((el) => el.setAttribute('tabindex', '-1'));
-
-  for (const el of [article, ...article.querySelectorAll('*')]) {
-    for (const name of el.getAttributeNames()) {
-      if (name.startsWith('data-src-')) el.removeAttribute(name);
-    }
-  }
+  const html = await fetchHtml(pathname);
+  if (!html) return null;
+  const { extractPreview } = await import('./extract');
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  return extractPreview(doc, new URL(pathname, location.origin));
 };
 
-const fetchPreview = async (pathname: string): Promise<Preview | null> => {
-  const response = await fetch(pathname);
-  if (!response.ok) return null;
-
-  const doc = new DOMParser().parseFromString(
-    await response.text(),
-    'text/html',
-  );
-  const article = doc.querySelector('article.mdx');
-  if (!article) return null;
-
-  sanitizeArticle(article, response.url);
-  return {
-    title: doc.querySelector('main header h1')?.textContent ?? '',
-    date: doc.querySelector('main header > p')?.textContent ?? '',
-    article,
-  };
+const fetchPreview = async (pathname: string) => {
+  const html = await loadHtml(pathname);
+  if (!html) return null;
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  template.content.querySelectorAll('meta').forEach((el) => el.remove());
+  return template.content;
 };
 
-const previews = new Map<string, Promise<Preview | null>>();
+const previews = new Map<string, Promise<DocumentFragment | null>>();
 
 const loadPreview = (pathname: string) => {
   const cached = previews.get(pathname);
@@ -120,13 +79,6 @@ const createCard = () => {
   return card;
 };
 
-const createText = (className: string, text: string) => {
-  const el = document.createElement('div');
-  el.className = className;
-  el.textContent = text;
-  return el;
-};
-
 const scrollToHash = (card: HTMLElement, hash: string) => {
   const id = CSS.escape(`${ID_PREFIX}${decodeHash(hash)}`);
   const target = hash ? card.querySelector(`#${id}`) : null;
@@ -135,6 +87,31 @@ const scrollToHash = (card: HTMLElement, hash: string) => {
       card.getBoundingClientRect().top -
       SCROLL_MARGIN
     : 0;
+};
+
+const canPrefetch = () => {
+  const { connection } = navigator as Navigator & {
+    connection?: { saveData?: boolean };
+  };
+  return (
+    !import.meta.env.DEV &&
+    !connection?.saveData &&
+    matchMedia('(hover: hover) and (pointer: fine)').matches
+  );
+};
+
+const prefetchNearby = (links: HTMLAnchorElement[]) => {
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        observer.unobserve(target);
+        void loadPreview(trimSlash((target as HTMLAnchorElement).pathname));
+      }
+    },
+    { rootMargin: PREFETCH_MARGIN },
+  );
+  links.forEach((link) => observer.observe(link));
 };
 
 export const initLinkPreview = (): void => {
@@ -153,8 +130,8 @@ export const initLinkPreview = (): void => {
     const link = target.closest<HTMLAnchorElement>(LINK_SELECTOR);
     if (!link || link.closest('[data-no-preview]')) return null;
     if (link.origin !== location.origin) return null;
-    if (!POST_PATH.test(link.pathname)) return null;
-    if (toPathname(link.pathname) === toPathname(location.pathname)) {
+    if (!isPostPath(link.pathname)) return null;
+    if (trimSlash(link.pathname) === trimSlash(location.pathname)) {
       return null;
     }
     return link;
@@ -180,15 +157,11 @@ export const initLinkPreview = (): void => {
     pending = undefined;
   };
 
-  const show = async (request: Request, preview: Preview) => {
+  const show = async (request: Request, preview: DocumentFragment) => {
     const { link } = request;
     hide();
     shown = request;
-    card.replaceChildren(
-      createText('link-preview-title', preview.title),
-      createText('link-preview-date', preview.date),
-      document.importNode(preview.article, true),
-    );
+    card.replaceChildren(document.importNode(preview, true));
     card.showPopover();
     scrollToHash(card, link.hash);
 
@@ -216,7 +189,7 @@ export const initLinkPreview = (): void => {
     await wait(FETCH_DELAY_MS);
     if (pending !== request) return;
     const [preview] = await Promise.all([
-      loadPreview(toPathname(link.pathname)),
+      loadPreview(trimSlash(link.pathname)),
       wait(SHOW_DELAY_MS - FETCH_DELAY_MS),
     ]);
     if (pending !== request) return;
@@ -258,4 +231,12 @@ export const initLinkPreview = (): void => {
     { capture: true, passive: true },
   );
   window.addEventListener('pagehide', hide);
+
+  if (canPrefetch()) {
+    prefetchNearby(
+      [...document.querySelectorAll(LINK_SELECTOR)]
+        .map(findLink)
+        .filter((link) => link !== null),
+    );
+  }
 };

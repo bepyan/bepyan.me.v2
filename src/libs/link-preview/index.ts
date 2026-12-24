@@ -83,7 +83,8 @@ const scrollToHash = (card: HTMLElement, hash: string) => {
   const id = CSS.escape(`${ID_PREFIX}${decodeHash(hash)}`);
   const target = hash ? card.querySelector(`#${id}`) : null;
   card.scrollTop = target
-    ? target.getBoundingClientRect().top -
+    ? card.scrollTop +
+      target.getBoundingClientRect().top -
       card.getBoundingClientRect().top -
       SCROLL_MARGIN
     : 0;

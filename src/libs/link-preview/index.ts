@@ -8,6 +8,7 @@ const SHOW_DELAY_MS = 250;
 const LIST_SHOW_DELAY_MS = 500;
 const CLOSE_DELAY_MS = 150;
 const SWITCH_DELAY_MS = 300;
+const SCROLL_SETTLE_MS = 100;
 const PREFETCH_MARGIN = '200px';
 
 const LINK_SELECTOR = '.mdx a[href], [data-link-preview] a[href]';
@@ -56,6 +57,7 @@ export const initLinkPreview = (): void => {
   let closeTimer: ReturnType<typeof setTimeout> | undefined;
   let pointerX = 0;
   let isScrolledUnderPointer = false;
+  let scrolledAt = -Infinity;
 
   /** 대상을 담은 카드까지의 개수이고, 카드 밖이면 0이다. */
   const depthOf = (target: EventTarget | null) =>
@@ -115,6 +117,12 @@ export const initLinkPreview = (): void => {
     });
   };
 
+  const waitForScrollEnd = async () => {
+    while (performance.now() - scrolledAt < SCROLL_SETTLE_MS) {
+      await wait(SCROLL_SETTLE_MS);
+    }
+  };
+
   const show = async (request: Request, content: Node) => {
     const { link, trigger } = request;
     closeTo(depthOf(link));
@@ -152,6 +160,7 @@ export const initLinkPreview = (): void => {
       createContent(link),
       wait(showDelay - FETCH_DELAY_MS),
     ]);
+    if (trigger === 'focus') await waitForScrollEnd();
     if (pending !== request) return;
 
     pending = undefined;
@@ -208,6 +217,7 @@ export const initLinkPreview = (): void => {
     'scroll',
     (e) => {
       isScrolledUnderPointer = true;
+      scrolledAt = performance.now();
       if (pending?.trigger === 'pointer') pending = undefined;
       const depth = depthOf(e.target);
       if (depth < cards.length) closeTo(depth);

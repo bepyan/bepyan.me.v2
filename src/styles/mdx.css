@@ -583,6 +583,23 @@ pre.astro-code code {
   cursor: default;
 }
 
+.link-preview .mdx :is(code:not(pre code), figcaption, img + em),
+.link-preview .mdx :is([data-code-title], [data-code-caption]) {
+  font-size: 0.9em;
+}
+
+.link-preview .mdx :is(pre.astro-code, .line-numbers, table) {
+  font-size: 0.875em;
+}
+
+.link-preview .mdx :is(.astro-code .highlighted-word, img + em p) {
+  font-size: 1em;
+}
+
+.link-preview .mdx span.lang {
+  font-size: 0.75em;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .link-preview:popover-open {
     transition: opacity 0.15s ease-out;

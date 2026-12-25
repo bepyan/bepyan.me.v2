@@ -1,5 +1,6 @@
-import { createContent, loadPreview } from './load';
+import { createContent } from './load';
 import { placeCard, scrollToHash } from './place';
+import { prefetchNearby } from './prefetch';
 import { isPostPath, isSlidePath, trimSlash } from './shared';
 import { fitSlidePreview } from './slide';
 
@@ -9,7 +10,6 @@ const LIST_SHOW_DELAY_MS = 500;
 const CLOSE_DELAY_MS = 150;
 const SWITCH_DELAY_MS = 300;
 const SCROLL_SETTLE_MS = 100;
-const PREFETCH_MARGIN = '200px';
 
 const LINK_SELECTOR = '.mdx a[href], [data-link-preview] a[href]';
 const LIST_SELECTOR = '[data-link-preview="list"]';
@@ -37,17 +37,6 @@ const createCard = (content: Node) => {
   el.ariaHidden = 'true';
   el.append(content);
   return el;
-};
-
-const canPrefetch = () => {
-  const { connection } = navigator as Navigator & {
-    connection?: { saveData?: boolean };
-  };
-  return (
-    !import.meta.env.DEV &&
-    !connection?.saveData &&
-    matchMedia('(hover: hover) and (pointer: fine)').matches
-  );
 };
 
 export const initLinkPreview = (): void => {
@@ -97,24 +86,14 @@ export const initLinkPreview = (): void => {
     closeTo(0);
   };
 
-  const prefetchNearby = (root: ParentNode) => {
-    if (!canPrefetch()) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const { isIntersecting, target } of entries) {
-          if (!isIntersecting) continue;
-          observer.unobserve(target);
-          void loadPreview(trimSlash((target as HTMLAnchorElement).pathname));
-        }
-      },
-      { rootMargin: PREFETCH_MARGIN },
-    );
-    root.querySelectorAll(LINK_SELECTOR).forEach((el) => {
-      const link = findLink(el);
-      if (link && isPostPath(link.pathname) && !isInList(link)) {
-        observer.observe(link);
-      }
-    });
+  const findPrefetchLinks = (root: ParentNode) =>
+    [...root.querySelectorAll(LINK_SELECTOR)]
+      .map(findLink)
+      .filter((link) => link !== null)
+      .filter((link) => isPostPath(link.pathname) && !isInList(link));
+
+  const cancelPointerRequest = () => {
+    if (pending?.trigger === 'pointer') pending = undefined;
   };
 
   const waitForScrollEnd = async () => {
@@ -136,7 +115,7 @@ export const initLinkPreview = (): void => {
     const isBesidePointer = trigger === 'pointer' && isInList(link);
     await placeCard(el, link, isBesidePointer ? pointerX : undefined);
     scrollToHash(el, link.hash);
-    prefetchNearby(el);
+    prefetchNearby(findPrefetchLinks(el));
   };
 
   const open = async (link: HTMLAnchorElement, trigger: Trigger) => {
@@ -168,7 +147,7 @@ export const initLinkPreview = (): void => {
   };
 
   const leavePointer = (depth: number) => {
-    if (pending?.trigger === 'pointer') pending = undefined;
+    cancelPointerRequest();
     const isKeptByFocus = cards[0]?.trigger === 'focus';
     scheduleCloseTo(isKeptByFocus ? Math.max(depth, 1) : depth);
   };
@@ -211,14 +190,14 @@ export const initLinkPreview = (): void => {
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     pending = undefined;
-    closeTo(Math.max(cards.length - 1, 0));
+    closeTo(cards.length - 1);
   });
   document.addEventListener(
     'scroll',
     (e) => {
       isScrolledUnderPointer = true;
       scrolledAt = performance.now();
-      if (pending?.trigger === 'pointer') pending = undefined;
+      cancelPointerRequest();
       const depth = depthOf(e.target);
       if (depth < cards.length) closeTo(depth);
     },
@@ -226,5 +205,5 @@ export const initLinkPreview = (): void => {
   );
   window.addEventListener('pagehide', closeAll);
 
-  prefetchNearby(document);
+  prefetchNearby(findPrefetchLinks(document));
 };

@@ -2,6 +2,7 @@
 import BaseHeader from '~/components/base-header.astro';
 import BaseSns from '~/components/base-sns.astro';
 import CursorEffect from '~/components/cursor-effect.astro';
+import LinkPreviewScript from '~/components/link-preview-script.astro';
 import { NAV } from '~/consts';
 import MainLayout from '~/layouts/main-layout.astro';
 import { useI18n } from '~/libs/i18n';
@@ -37,7 +38,12 @@ const renderListItemOpacity = (i: number) => {
   </div>
   {/* 나의 공간 */}
   <div class="my-14">
-    <div data-animate data-animate-speed="slow" class="flex flex-col gap-14">
+    <div
+      data-animate
+      data-animate-speed="slow"
+      data-link-preview="list"
+      class="flex flex-col gap-14"
+    >
       {
         NAV.map((item) => (
           <div style="--lv-wait: 2;">
@@ -95,4 +101,5 @@ const renderListItemOpacity = (i: number) => {
   </div>
   <div class="h-14"></div>
   <CursorEffect />
+  <LinkPreviewScript />
 </MainLayout>

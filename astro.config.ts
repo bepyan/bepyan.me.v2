@@ -19,6 +19,7 @@ import remarkBreaks from 'remark-breaks';
 import { createTwoslasher as createTwoslasherESLint } from 'twoslash-eslint';
 
 import myESLintConfig from './eslint.config';
+import { linkPreview } from './plugins/link-preview';
 import { postEditor } from './plugins/post-editor';
 import { remarkSourcePosition } from './plugins/remark-source-position';
 import { slideEditor } from './plugins/slide-editor';
@@ -67,6 +68,7 @@ export default defineConfig({
     }),
   },
   integrations: [
+    linkPreview(),
     react(),
     svelte(),
     mdx({

@@ -1,3 +1,5 @@
+import { getFaviconAttributes } from '../favicon';
+
 export const languages = {
   en: 'English',
   ko: '한국어',
@@ -6,6 +8,18 @@ export const languages = {
 export type Language = keyof typeof languages;
 
 export const defaultLang = 'ko';
+
+const renderBoldLink = (href: string, label: string) => {
+  const attributes = Object.entries({
+    class: 'external-link',
+    href,
+    target: '_blank',
+    ...getFaviconAttributes(new URL(href).hostname),
+  })
+    .map(([name, value]) => `${name}="${value}"`)
+    .join(' ');
+  return `<b><a ${attributes}>${label}</a></b>`;
+};
 
 export const ui = {
   en: {
@@ -26,17 +40,9 @@ export const ui = {
       `<p>Enjoy exploring and reflecting, and aim to record discoveries along the way.</p>`,
     'index.currentWork': `<p>
       Currently work in 
-      <b>
-        <a class="external-link" href="https://www.kakaocorp.com/page/" target="_blank"
-          >Kakao</a
-        >
-      </b>
+      ${renderBoldLink('https://www.kakaocorp.com/page/', 'Kakao')}
       developing
-      <b>
-        <a class="external-link" href="https://business.kakao.com/" target="_blank"
-          >Kakao Business Partner</a
-        >
-      </b>.
+      ${renderBoldLink('https://business.kakao.com/', 'Kakao Business Partner')}.
     </p>`,
     wip: 'Working in progress...',
   },
@@ -58,16 +64,8 @@ export const ui = {
       `<p>탐구하고 사색하는 것을 좋아하여 발견한 것을 틈틈이 기록하려 합니다.</p>`,
     'index.currentWork': `      <p>
       현재
-      <b>
-        <a class="external-link" href="https://www.kakaocorp.com/page/" target="_blank"
-          >카카오</a
-        >
-      </b>에서
-      <b>
-        <a class="external-link" href="https://business.kakao.com/" target="_blank"
-          >카카오비즈니스 파트너센터</a
-        >
-      </b>를 개발하고 있습니다.
+      ${renderBoldLink('https://www.kakaocorp.com/page/', '카카오')}에서
+      ${renderBoldLink('https://business.kakao.com/', '카카오비즈니스 파트너센터')}를 개발하고 있습니다.
     </p>`,
     wip: '제작 중입니다...',
   },

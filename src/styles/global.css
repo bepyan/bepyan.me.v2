@@ -102,6 +102,18 @@ button {
   background-repeat: no-repeat;
   background-size: cover;
 }
+.external-link[data-favicon] {
+  padding-left: 1.05em;
+}
+.external-link[data-favicon]::after {
+  position: absolute;
+  top: calc((1lh - 0.8em) / 2);
+  left: 0;
+  width: 0.8em;
+  height: 0.8em;
+  background: var(--favicon) center / contain no-repeat;
+  border-radius: 3px;
+}
 
 /* ---- scrollbar ---- */
 * {

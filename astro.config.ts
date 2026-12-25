@@ -19,7 +19,9 @@ import remarkBreaks from 'remark-breaks';
 import { createTwoslasher as createTwoslasherESLint } from 'twoslash-eslint';
 
 import myESLintConfig from './eslint.config';
+import { faviconServer } from './plugins/favicon-store';
 import { postEditor } from './plugins/post-editor';
+import { rehypeLinkFavicon } from './plugins/rehype-link-favicon';
 import { remarkSourcePosition } from './plugins/remark-source-position';
 import { slideEditor } from './plugins/slide-editor';
 import { transformerFragment } from './plugins/transformer-fragment';
@@ -34,7 +36,7 @@ export default defineConfig({
     '/en/slides': '/en/writing',
   },
   vite: {
-    plugins: [tailwindcss(), slideEditor(), postEditor()],
+    plugins: [tailwindcss(), slideEditor(), postEditor(), faviconServer()],
   },
   markdown: {
     processor: unified({
@@ -63,6 +65,7 @@ export default defineConfig({
             rel: ['noopener noreferrer'],
           },
         ],
+        [rehypeLinkFavicon, { shouldFetch: process.argv.includes('dev') }],
       ],
     }),
   },

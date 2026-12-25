@@ -2,6 +2,7 @@ import { ensureSyntaxTree, syntaxTree } from '@codemirror/language';
 import { type EditorState, type Range, StateField } from '@codemirror/state';
 import { Decoration, EditorView, WidgetType } from '@codemirror/view';
 
+import { getFaviconAttributes, getHost } from '../favicon';
 import {
   addSmartPunctuation,
   getCharKind,
@@ -16,6 +17,7 @@ interface LivePreviewOptions {
   kind: BlockKind;
   /** 원본의 이미지 순서대로 재사용할, 이미 렌더링된 이미지 */
   images: HTMLElement[];
+  faviconHosts: Set<string>;
 }
 
 class TextWidget extends WidgetType {
@@ -66,12 +68,17 @@ const INLINE_MARKS = new Set([
 
 const isExternal = (href: string) => /^https?:/.test(href);
 
-const createLink = (href: string) =>
-  Decoration.mark({
+const createLink = (href: string, faviconHosts?: Set<string>) => {
+  const host = getHost(href);
+  return Decoration.mark({
     tagName: 'a',
     class: isExternal(href) ? 'external-link' : undefined,
-    attributes: { href },
+    attributes: {
+      href,
+      ...(host && faviconHosts?.has(host) && getFaviconAttributes(host)),
+    },
   });
+};
 
 const isTouched = (state: EditorState, from: number, to: number) =>
   state.selection.ranges.some(
@@ -93,6 +100,19 @@ const hasLinkAncestor = (node: SyntaxNode) => {
     if (parent.name === 'Link') return true;
   }
   return false;
+};
+
+const isBoldLink = (link: SyntaxNode, from: number, to: number) => {
+  const { firstChild, parent } = link;
+  const strong = firstChild?.nextSibling;
+  return (
+    (strong?.name === 'StrongEmphasis' &&
+      strong.from === from &&
+      strong.to === to) ||
+    (parent?.name === 'StrongEmphasis' &&
+      parent.from + 2 === link.from &&
+      parent.to - 2 === link.to)
+  );
 };
 
 const decodeEntity = (entity: string) => {
@@ -200,7 +220,7 @@ const decorateList = (state: EditorState, root: SyntaxNode) => {
 
 const buildDecorations = (
   state: EditorState,
-  { kind, images }: LivePreviewOptions,
+  { kind, images, faviconHosts }: LivePreviewOptions,
 ) => {
   const tree =
     ensureSyntaxTree(state, state.doc.length, 200) ?? syntaxTree(state);
@@ -266,7 +286,12 @@ const buildDecorations = (
           const marks = children.filter((child) => child.name === 'LinkMark');
           if (!url || marks.length < 2) return;
           ranges.push(
-            createLink(state.sliceDoc(url.from, url.to)).range(from, to),
+            createLink(
+              state.sliceDoc(url.from, url.to),
+              isBoldLink(ref.node, marks[0].to, marks[1].from)
+                ? faviconHosts
+                : undefined,
+            ).range(from, to),
           );
           opaque.push({ ...pick(marks[0]), isCode: false });
           opaque.push({ from: marks[1].from, to, isCode: false });

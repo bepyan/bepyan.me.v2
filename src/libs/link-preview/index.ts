@@ -7,7 +7,14 @@ import {
   size,
 } from '@floating-ui/dom';
 
-import { ID_PREFIX, isPostPath, toPreviewPath, trimSlash } from './shared';
+import {
+  ID_PREFIX,
+  isPostPath,
+  isSlidePath,
+  toPreviewPath,
+  trimSlash,
+} from './shared';
+import { createSlidePreview, fitSlidePreview } from './slide';
 
 const FETCH_DELAY_MS = 50;
 const SHOW_DELAY_MS = 250;
@@ -79,6 +86,12 @@ const loadPreview = (pathname: string) => {
     });
   previews.set(pathname, preview);
   return preview;
+};
+
+const createContent = async ({ href, pathname }: HTMLAnchorElement) => {
+  if (isSlidePath(pathname)) return createSlidePreview(href);
+  const preview = await loadPreview(trimSlash(pathname));
+  return preview && document.importNode(preview, true);
 };
 
 const getAnchor = ({ link, trigger }: Request, pointerX: number) => {
@@ -167,7 +180,7 @@ export const initLinkPreview = (): void => {
     const link = target.closest<HTMLAnchorElement>(LINK_SELECTOR);
     if (!link || link.closest('[data-no-preview]')) return null;
     if (link.origin !== location.origin) return null;
-    if (!isPostPath(link.pathname)) return null;
+    if (!isPostPath(link.pathname) && !isSlidePath(link.pathname)) return null;
     if (trimSlash(link.pathname) === trimSlash(location.pathname)) {
       return null;
     }
@@ -197,13 +210,14 @@ export const initLinkPreview = (): void => {
     pending = undefined;
   };
 
-  const show = async (request: Request, preview: DocumentFragment) => {
+  const show = async (request: Request, content: Node) => {
     const { link } = request;
     closeCard();
     shown = request;
-    card.replaceChildren(document.importNode(preview, true));
+    card.replaceChildren(content);
     card.style.removeProperty('--available-height');
     card.showPopover();
+    fitSlidePreview(card);
 
     const { reference, gap, placements } = getAnchor(request, pointerX);
     const [placement, ...fallbackPlacements] = placements;
@@ -246,14 +260,14 @@ export const initLinkPreview = (): void => {
 
     await wait(FETCH_DELAY_MS);
     if (pending !== request) return;
-    const [preview] = await Promise.all([
-      loadPreview(trimSlash(link.pathname)),
+    const [content] = await Promise.all([
+      createContent(link),
       wait(showDelay - FETCH_DELAY_MS),
     ]);
     if (pending !== request) return;
 
     pending = undefined;
-    if (preview && link.isConnected) await show(request, preview);
+    if (content && link.isConnected) await show(request, content);
   };
 
   const leave = (trigger: Trigger) => {
@@ -304,7 +318,7 @@ export const initLinkPreview = (): void => {
       [...document.querySelectorAll(LINK_SELECTOR)]
         .map(findLink)
         .filter((link) => link !== null)
-        .filter((link) => !isInList(link)),
+        .filter((link) => isPostPath(link.pathname) && !isInList(link)),
     );
   }
 };

@@ -528,6 +528,31 @@ pre.astro-code code {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 
+.link-preview:has(> .link-preview-slide) {
+  padding: 0;
+}
+
+.link-preview-slide {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+}
+
+.link-preview-slide iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 0;
+  opacity: 0;
+  transform: scale(var(--scale));
+  transform-origin: 0 0;
+}
+
+.link-preview-slide iframe[data-loaded] {
+  opacity: 1;
+  transition: opacity 0.15s ease-out;
+}
+
 .link-preview-title {
   @apply text-heading font-serif leading-6 font-semibold;
 }

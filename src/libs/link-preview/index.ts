@@ -1,16 +1,26 @@
-import { computePosition, flip, offset, shift, size } from '@floating-ui/dom';
+import {
+  computePosition,
+  flip,
+  offset,
+  type Placement,
+  shift,
+  size,
+} from '@floating-ui/dom';
 
 import { ID_PREFIX, isPostPath, toPreviewPath, trimSlash } from './shared';
 
 const FETCH_DELAY_MS = 50;
 const SHOW_DELAY_MS = 250;
+const LIST_SHOW_DELAY_MS = 500;
 const CLOSE_DELAY_MS = 300;
 const GAP = 6;
+const POINTER_GAP = 24;
 const VIEWPORT_MARGIN = 8;
 const SCROLL_MARGIN = 16;
 const PREFETCH_MARGIN = '200px';
 
 const LINK_SELECTOR = '.mdx a[href], [data-link-preview] a[href]';
+const LIST_SELECTOR = '[data-link-preview="list"]';
 
 type Trigger = 'pointer' | 'focus';
 
@@ -20,6 +30,8 @@ interface Request {
 }
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+const isInList = (link: Element) => link.closest(LIST_SELECTOR) !== null;
 
 const decodeHash = (hash: string) => {
   try {
@@ -67,6 +79,29 @@ const loadPreview = (pathname: string) => {
     });
   previews.set(pathname, preview);
   return preview;
+};
+
+const getAnchor = ({ link, trigger }: Request, pointerX: number) => {
+  if (trigger === 'focus' || !isInList(link)) {
+    return {
+      reference: link,
+      gap: GAP,
+      placements: ['bottom-start', 'top-start'] satisfies Placement[],
+    };
+  }
+
+  const { top, height } = link.getBoundingClientRect();
+  const rect = new DOMRect(pointerX, top, 0, height);
+  return {
+    reference: { getBoundingClientRect: () => rect, contextElement: link },
+    gap: POINTER_GAP,
+    placements: [
+      'right-start',
+      'left-start',
+      'bottom-start',
+      'top-start',
+    ] satisfies Placement[],
+  };
 };
 
 const createCard = () => {
@@ -120,6 +155,7 @@ export const initLinkPreview = (): void => {
   let pending: Request | undefined;
   let shown: Request | undefined;
   let closeTimer: ReturnType<typeof setTimeout> | undefined;
+  let pointerX = 0;
 
   const isInCard = (target: EventTarget | null) =>
     target instanceof Node && card.contains(target);
@@ -138,19 +174,22 @@ export const initLinkPreview = (): void => {
     return link;
   };
 
-  const hide = () => {
+  const closeCard = () => {
     clearTimeout(closeTimer);
-    pending = undefined;
     if (!shown) return;
     shown = undefined;
     card.hidePopover();
     card.replaceChildren();
   };
 
-  const scheduleHide = () => {
-    pending = undefined;
+  const scheduleClose = () => {
     clearTimeout(closeTimer);
-    closeTimer = setTimeout(hide, CLOSE_DELAY_MS);
+    closeTimer = setTimeout(closeCard, CLOSE_DELAY_MS);
+  };
+
+  const hide = () => {
+    pending = undefined;
+    closeCard();
   };
 
   const keepOpen = () => {
@@ -160,18 +199,24 @@ export const initLinkPreview = (): void => {
 
   const show = async (request: Request, preview: DocumentFragment) => {
     const { link } = request;
-    hide();
+    closeCard();
     shown = request;
     card.replaceChildren(document.importNode(preview, true));
     card.style.removeProperty('--available-height');
     card.showPopover();
 
-    const { x, y } = await computePosition(link, card, {
+    const { reference, gap, placements } = getAnchor(request, pointerX);
+    const [placement, ...fallbackPlacements] = placements;
+    const { x, y } = await computePosition(reference, card, {
       strategy: 'fixed',
-      placement: 'bottom-start',
+      placement,
       middleware: [
-        offset(GAP),
-        flip({ padding: VIEWPORT_MARGIN }),
+        offset(gap),
+        flip({
+          padding: VIEWPORT_MARGIN,
+          crossAxis: false,
+          fallbackPlacements,
+        }),
         shift({ padding: VIEWPORT_MARGIN }),
         size({
           padding: VIEWPORT_MARGIN,
@@ -193,7 +238,9 @@ export const initLinkPreview = (): void => {
     if (link === shown?.link) return keepOpen();
     if (link === pending?.link) return;
 
-    if (shown) scheduleHide();
+    const isFirstInList = isInList(link) && !shown;
+    const showDelay = isFirstInList ? LIST_SHOW_DELAY_MS : SHOW_DELAY_MS;
+    if (shown) scheduleClose();
     const request = { link, trigger };
     pending = request;
 
@@ -201,7 +248,7 @@ export const initLinkPreview = (): void => {
     if (pending !== request) return;
     const [preview] = await Promise.all([
       loadPreview(trimSlash(link.pathname)),
-      wait(SHOW_DELAY_MS - FETCH_DELAY_MS),
+      wait(showDelay - FETCH_DELAY_MS),
     ]);
     if (pending !== request) return;
 
@@ -210,7 +257,9 @@ export const initLinkPreview = (): void => {
   };
 
   const leave = (trigger: Trigger) => {
-    if ((pending ?? shown)?.trigger === trigger) scheduleHide();
+    if ((pending ?? shown)?.trigger !== trigger) return;
+    pending = undefined;
+    scheduleClose();
   };
 
   document.addEventListener('pointerover', (e) => {
@@ -220,6 +269,13 @@ export const initLinkPreview = (): void => {
     if (link) void open(link, 'pointer');
     else leave('pointer');
   });
+  document.addEventListener(
+    'pointermove',
+    (e) => {
+      pointerX = e.clientX;
+    },
+    { passive: true },
+  );
   document.documentElement.addEventListener('pointerleave', () =>
     leave('pointer'),
   );
@@ -247,7 +303,8 @@ export const initLinkPreview = (): void => {
     prefetchNearby(
       [...document.querySelectorAll(LINK_SELECTOR)]
         .map(findLink)
-        .filter((link) => link !== null),
+        .filter((link) => link !== null)
+        .filter((link) => !isInList(link)),
     );
   }
 };

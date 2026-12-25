@@ -20,6 +20,7 @@ import { createTwoslasher as createTwoslasherESLint } from 'twoslash-eslint';
 
 import myESLintConfig from './eslint.config';
 import { faviconServer } from './plugins/favicon-store';
+import { linkPreview } from './plugins/link-preview';
 import { postEditor } from './plugins/post-editor';
 import { rehypeLinkFavicon } from './plugins/rehype-link-favicon';
 import { remarkSourcePosition } from './plugins/remark-source-position';
@@ -70,6 +71,7 @@ export default defineConfig({
     }),
   },
   integrations: [
+    linkPreview(),
     react(),
     svelte(),
     mdx({

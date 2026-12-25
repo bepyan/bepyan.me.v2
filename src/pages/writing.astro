@@ -2,6 +2,7 @@
 import BaseHeader from '~/components/base-header.astro';
 import BaseNav from '~/components/base-nav.astro';
 import CursorEffect from '~/components/cursor-effect.astro';
+import LinkPreviewScript from '~/components/link-preview-script.astro';
 import { BxLinkExternal } from '~/components/ui/icons';
 import MainLayout from '~/layouts/main-layout.astro';
 import { useI18n } from '~/libs/i18n';
@@ -34,7 +35,7 @@ const yearList = Object.entries(
     <BaseNav class="mt-1.5" />
   </BaseHeader>
 
-  <section data-animate class="group my-14">
+  <section data-animate data-link-preview="list" class="group my-14">
     {
       yearList.map(([year, postList], index) => {
         return (
@@ -84,4 +85,5 @@ const yearList = Object.entries(
     }
   </section>
   <CursorEffect />
+  <LinkPreviewScript />
 </MainLayout>

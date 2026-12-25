@@ -16,7 +16,10 @@ const { relatedPostList } = Astro.props;
 
 {
   relatedPostList.length && (
-    <div class={cn('text-disabled text-sm', Astro.props.class)}>
+    <div
+      class={cn('text-disabled text-sm', Astro.props.class)}
+      data-link-preview
+    >
       <p class="text-sm">Related Posts</p>
       <ul class="mt-1 space-y-1">
         {relatedPostList.map((post) => {

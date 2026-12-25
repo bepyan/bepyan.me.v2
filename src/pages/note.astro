@@ -2,6 +2,7 @@
 import BaseHeader from '~/components/base-header.astro';
 import BaseNav from '~/components/base-nav.astro';
 import CursorEffect from '~/components/cursor-effect.astro';
+import LinkPreviewScript from '~/components/link-preview-script.astro';
 import MainLayout from '~/layouts/main-layout.astro';
 import { useI18n } from '~/libs/i18n';
 import { getPostInfoList } from '~/libs/mdx';
@@ -24,6 +25,7 @@ const description = t('nav.note.desc');
   <div
     data-animate
     data-animate-speed="slow"
+    data-link-preview="list"
     class="group mt-14 space-y-7 border-l pl-4"
   >
     {
@@ -60,4 +62,5 @@ const description = t('nav.note.desc');
     }
   </div>
   <CursorEffect />
+  <LinkPreviewScript />
 </MainLayout>

@@ -11,6 +11,7 @@ import CopyCodeScript from '~/components/copy-code-script.astro';
 import CopyRight from '~/components/copy-right.astro';
 import DynamicToc from '~/components/dynamic-toc';
 import { GiscusSection } from '~/components/giscus';
+import LinkPreviewScript from '~/components/link-preview-script.astro';
 import MediumZoomScript from '~/components/medium-zoom-script.astro';
 import ImageGallery from '~/components/post/image-gallery.astro';
 import PostImage from '~/components/post/post-image.astro';
@@ -118,6 +119,7 @@ const i18nJsonLd = noI18n
   <MediumZoomScript />
   <TwoslashFloatingScript />
   <CopyCodeScript />
+  <LinkPreviewScript />
   <DynamicToc client:only="react" {title} />
 </MainLayout>
 

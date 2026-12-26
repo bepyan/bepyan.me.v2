@@ -27,6 +27,7 @@
     "img:avif": "bun scripts/sharp-avif.ts",
     "img:cleanup": "bun scripts/cleanup-unused-images.ts",
     "img:favicon": "bun scripts/fetch-favicons.ts",
+    "craft:record": "bun scripts/craft-record.ts",
     "craft:video": "bun scripts/craft-video.ts"
   },
   "dependencies": {
@@ -98,6 +99,7 @@
     "eslint-plugin-svelte": "^3.5.1",
     "eslint-plugin-unused-imports": "^4.1.4",
     "linkedom": "^0.18.15",
+    "playwright-core": "^1.66.1",
     "prettier": "^3.3.3",
     "prettier-plugin-astro": "^0.14.1",
     "prettier-plugin-svelte": "^3.3.2",

@@ -1,3 +1,5 @@
+import sharp from 'sharp';
+
 import { type Language, translatePath } from '~/libs/i18n';
 import { getPostInfoList, sortDateDesc } from '~/libs/mdx';
 
@@ -23,6 +25,8 @@ export type CraftInfo = Craft & {
   /** 카드가 이동할 곳 */
   link?: { href: string; isExternal?: boolean };
 };
+
+export type CraftPoster = { src: string; width: number; height: number };
 
 const crafts: Craft[] = [
   {
@@ -110,4 +114,10 @@ export const getCraft = (slug: string): Craft => {
   if (!craft) throw new Error(`[crafts] '${slug}' craft가 없습니다.`);
 
   return craft;
+};
+
+export const getCraftPoster = async (slug: string): Promise<CraftPoster> => {
+  const src = `/craft/${slug}.webp`;
+  const { width, height } = await sharp(`public${src}`).metadata();
+  return { src, width, height };
 };

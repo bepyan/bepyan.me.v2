@@ -1,25 +1,24 @@
 ---
 import { existsSync } from 'node:fs';
 
-import sharp from 'sharp';
-
-import type { CraftInfo } from '~/libs/crafts';
+import type { CraftInfo, CraftPoster } from '~/libs/crafts';
 import { cn, formatDate } from '~/libs/utils';
 
 type Props = {
   craft: CraftInfo;
+  poster: CraftPoster;
   class?: string;
+  style?: string;
 };
 
-const { craft, class: className } = Astro.props;
+const { craft, poster, class: className, style } = Astro.props;
 const { slug, title, description, date, link, caption } = craft;
 const { position = 'bottom', color = 'black' } = caption ?? {};
 
-const poster = `/craft/${slug}.webp`;
 const video = `/craft/${slug}.mp4`;
 const hasVideo = existsSync(`public${video}`);
 
-const { width, height } = await sharp(`public${poster}`).metadata();
+const { src, width, height } = poster;
 
 const Tag = link ? 'a' : 'div';
 const linkProps = link && {
@@ -30,6 +29,7 @@ const linkProps = link && {
 
 <Tag
   {...linkProps}
+  style={`aspect-ratio: ${width} / ${height}; ${style ?? ''}`}
   class={cn(
     'bg-page relative block overflow-hidden rounded-xl border',
     link &&
@@ -40,10 +40,10 @@ const linkProps = link && {
   {
     hasVideo ? (
       <video
-        class="block h-auto w-full"
+        class="block h-full w-full object-cover"
         data-craft-video
         src={video}
-        poster={poster}
+        poster={src}
         {width}
         {height}
         aria-label={description}
@@ -55,8 +55,8 @@ const linkProps = link && {
       />
     ) : (
       <img
-        class="block h-auto w-full"
-        src={poster}
+        class="block h-full w-full object-cover"
+        {src}
         alt={description}
         {width}
         {height}

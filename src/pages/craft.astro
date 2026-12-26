@@ -4,12 +4,36 @@ import BaseNav from '~/components/base-nav.astro';
 import CraftCard from '~/components/craft-card.astro';
 import CursorEffect from '~/components/cursor-effect.astro';
 import MainLayout from '~/layouts/main-layout.astro';
-import { getCraftList } from '~/libs/crafts';
+import { getCraftList, getCraftPoster } from '~/libs/crafts';
 import { useI18n } from '~/libs/i18n';
 
 const { lang, t } = useI18n(Astro.url);
 
-const crafts = await getCraftList(lang);
+const cards = await Promise.all(
+  (await getCraftList(lang)).map(async (craft) => ({
+    craft,
+    poster: await getCraftPoster(craft.slug),
+  })),
+);
+
+/** 같은 열에서 위에 쌓인 카드들의 높이. 열 너비에 대한 비율이다 */
+const getStackedRatio = (index: number, columns: number): number =>
+  cards
+    .filter((_, i) => i < index && i % columns === index % columns)
+    .reduce((sum, { poster }) => sum + poster.height / poster.width, 0);
+
+const getCardStyle = (index: number): string =>
+  Object.entries({
+    '--lv': index ** 0.8,
+    '--stacked-2': getStackedRatio(index, 2),
+    '--stacked-3': getStackedRatio(index, 3),
+    '--row-2': Math.floor(index / 2),
+    '--row-3': Math.floor(index / 3),
+    '--column-2': (index % 2) + 1,
+    '--column-3': (index % 3) + 1,
+  })
+    .map(([name, value]) => `${name}: ${value}`)
+    .join('; ');
 
 const title = t('nav.craft');
 const description = t('nav.craft.desc');
@@ -21,20 +45,19 @@ const description = t('nav.craft.desc');
   </BaseHeader>
   <section
     data-animate
-    class="craft-grid mt-14 columns-1 gap-2 sm:columns-2 lg:columns-3"
+    class="craft-grid mt-14 grid gap-2 sm:grid-cols-2 lg:grid-cols-3"
   >
     {
-      crafts.map((craft) => (
-        <CraftCard {craft} class="craft-item mb-2 break-inside-avoid" />
+      cards.map(({ craft, poster }, i) => (
+        <CraftCard
+          {craft}
+          {poster}
+          class="craft-item"
+          style={getCardStyle(i)}
+        />
       ))
     }
   </section>
-  {/* offsetTop은 등장 애니메이션의 transform에 영향받지 않는다 */}
-  <script is:inline>
-    [...document.querySelectorAll('.craft-item')]
-      .sort((a, b) => a.offsetTop - b.offsetTop || a.offsetLeft - b.offsetLeft)
-      .forEach((item, i) => item.style.setProperty('--lv', i ** 0.8));
-  </script>
   <CursorEffect />
 </MainLayout>
 
@@ -46,6 +69,34 @@ const description = t('nav.craft.desc');
     );
 
     margin-inline: calc((100% - var(--grid-width)) / 2);
+  }
+
+  .craft-grid > :global(.craft-item) {
+    align-self: start;
+  }
+
+  @media (width >= 640px) {
+    .craft-grid > :global(.craft-item) {
+      grid-row: 1;
+      grid-column: var(--column);
+      margin-top: calc(var(--stacked) * 100% + var(--row) * 0.5rem);
+    }
+  }
+
+  @media (640px <= width < 1074px) {
+    .craft-grid > :global(.craft-item) {
+      --stacked: var(--stacked-2);
+      --row: var(--row-2);
+      --column: var(--column-2);
+    }
+  }
+
+  @media (width >= 1074px) {
+    .craft-grid > :global(.craft-item) {
+      --stacked: var(--stacked-3);
+      --row: var(--row-3);
+      --column: var(--column-3);
+    }
   }
 
   @media (prefers-reduced-motion: no-preference) {

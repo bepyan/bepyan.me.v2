@@ -28,8 +28,11 @@ body {
   @apply bg-selection shadow-none;
 }
 
-html {
+html[data-smooth-scroll] {
   scroll-behavior: smooth;
+}
+
+html {
   scroll-padding-top: var(--header-height);
   -webkit-tap-highlight-color: transparent;
 }

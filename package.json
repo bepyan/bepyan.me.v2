@@ -27,8 +27,8 @@
     "img:avif": "bun scripts/sharp-avif.ts",
     "img:cleanup": "bun scripts/cleanup-unused-images.ts",
     "img:favicon": "bun scripts/fetch-favicons.ts",
-    "craft:record": "bun scripts/craft-record.ts",
-    "craft:video": "bun scripts/craft-video.ts"
+    "craft:record": "bun .agents/skills/craft-video/scripts/record.ts",
+    "craft:video": "bun .agents/skills/craft-video/scripts/convert.ts"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "7.4.0",

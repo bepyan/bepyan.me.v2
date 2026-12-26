@@ -2,36 +2,29 @@ import type { Locator, Page } from 'playwright-core';
 
 type Point = [x: number, y: number];
 
-/** 시간은 모두 완성된 영상 기준 ms, 좌표는 화면 크기에 대한 비율이다. */
+/** 시간은 완성된 영상 기준 ms, 좌표는 화면 크기에 대한 비율이다 */
 export type Stage = {
   page: Page;
   wait: (ms: number) => Promise<void>;
-  /** 커서를 옮기고, 대상이 요소면 누른다 */
-  move: (to: Point | Locator, ms?: number) => Promise<void>;
-  /** progress가 from에서 to로 가는 동안 커서가 path를 따라간다 */
+  move: (to: Point, ms?: number) => Promise<void>;
+  click: (target: Locator) => Promise<void>;
   follow: (
     path: (progress: number) => Point,
     ms: number,
     range?: [from: number, to: number],
   ) => Promise<void>;
-  /** 안쪽 스크롤 영역을 distance(px)만큼 내렸다가 처음으로 되돌린다 */
   scroll: (distance: number, ms: number) => Promise<void>;
 };
 
 export type Scene = {
   path: string;
-  /** 영상에 남길 요소. 여럿이면 마지막 것을 쓴다 */
   target: string;
   size: [width: number, height: number];
   theme?: 'light' | 'dark';
-  /** 있으면 가짜 커서를 그린다 */
   cursor?: Point;
-  /** 요소를 화면 가운데에서 위로 올릴 px. 제목이 놓일 아래쪽을 비운다 */
   lift?: number;
   css?: string;
-  /** 촬영 전에 실제 속도로 실행한다 */
   setup?: (page: Page) => Promise<void>;
-  /** 촬영 직전에 느린 속도로 실행한다. 반복 지점이 이어지게 할 때 쓴다 */
   warmUp?: (stage: Stage) => Promise<void>;
   run: (stage: Stage) => Promise<void>;
 };
@@ -39,7 +32,6 @@ export type Scene = {
 const wave = (progress: number, turns: number, phase = 0): number =>
   Math.sin(2 * Math.PI * turns * progress + phase);
 
-/** 점 사이를 멈칫했다 튀어 나가며 잇는 닫힌 경로 */
 const flick =
   (points: Point[]) =>
   (progress: number): Point => {
@@ -131,13 +123,13 @@ export const scenes: Record<string, Scene> = {
     target: 'main .rounded-2xl',
     size: [480, 460],
     cursor: [0.79, 0.87],
-    run: async ({ page, wait, move }) => {
+    run: async ({ page, wait, move, click }) => {
       await wait(400);
-      await move(page.getByText('Click', { exact: true }));
+      await click(page.getByText('Click', { exact: true }));
       await wait(800);
-      await move(page.getByText('자세히 보기'));
+      await click(page.getByText('자세히 보기'));
       await wait(1300);
-      await move(page.getByText('확인', { exact: true }));
+      await click(page.getByText('확인', { exact: true }));
       await wait(250);
       await move([0.79, 0.87], 600);
       await wait(400);
@@ -148,11 +140,11 @@ export const scenes: Record<string, Scene> = {
     target: '.h-50.font-serif',
     size: [480, 320],
     cursor: [0.625, 0.906],
-    run: async ({ page, wait, move }) => {
+    run: async ({ page, wait, move, click }) => {
       await wait(400);
-      await move(page.getByRole('button', { name: '초대장' }));
+      await click(page.getByRole('button', { name: '초대장' }));
       await wait(900);
-      await move(page.getByRole('button', { name: '참석합니다' }));
+      await click(page.getByRole('button', { name: '참석합니다' }));
       await move([0.625, 0.906], 700);
       await wait(3400);
     },

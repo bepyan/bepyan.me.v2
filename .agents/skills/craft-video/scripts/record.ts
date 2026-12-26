@@ -6,7 +6,7 @@ import { parseArgs } from 'node:util';
 import { $ } from 'bun';
 import { chromium } from 'playwright-core';
 
-import { type Scene, scenes, type Stage } from './craft-scenes';
+import { type Scene, scenes, type Stage } from './scenes';
 
 const SLOWDOWN = 4;
 const FPS = 60;
@@ -36,10 +36,16 @@ const sleep = (ms: number) => Bun.sleep(ms);
 const easeInOut = (t: number): number =>
   t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
 
-const createStage = async (
-  { path, target, size, theme = 'light', cursor, lift = 0, css }: Scene,
-  setup: Scene['setup'],
-) => {
+const createStage = async ({
+  path,
+  target,
+  size,
+  theme = 'light',
+  cursor,
+  lift = 0,
+  css,
+  setup,
+}: Scene) => {
   const [width, height] = size;
   const browser = await chromium.launch({
     channel: 'chrome',
@@ -156,21 +162,22 @@ const createStage = async (
       animate(ms, (progress) => point(path(from + (to - from) * progress))),
     move: async (to, ms = 650) => {
       const from = current;
-      const box = Array.isArray(to) ? null : await to.boundingBox();
-      const goal: [number, number] = Array.isArray(to)
-        ? to
-        : [
-            (box!.x + box!.width / 2) / width,
-            (box!.y + box!.height / 2) / height,
-          ];
       await animate(ms, (progress) => {
         const t = easeInOut(progress);
         return point([
-          from[0] + (goal[0] - from[0]) * t,
-          from[1] + (goal[1] - from[1]) * t,
+          from[0] + (to[0] - from[0]) * t,
+          from[1] + (to[1] - from[1]) * t,
         ]);
       });
-      if (Array.isArray(to)) return;
+    },
+    click: async (target) => {
+      const box = await target.boundingBox();
+      if (!box) throw new Error('누를 요소가 화면에 없습니다.');
+
+      await stage.move([
+        (box.x + box.width / 2) / width,
+        (box.y + box.height / 2) / height,
+      ]);
       await stage.wait(100);
       await page.mouse.down();
       await stage.wait(90);
@@ -201,7 +208,7 @@ const createStage = async (
 await rm(outDir, { recursive: true, force: true });
 await mkdir(join(outDir, 'ticks'), { recursive: true });
 
-const { browser, cdp, stage } = await createStage(scene, scene.setup);
+const { browser, cdp, stage } = await createStage(scene);
 await sleep(1200);
 await scene.warmUp?.(stage);
 

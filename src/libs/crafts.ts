@@ -10,11 +10,8 @@ type Craft = {
   date: Date;
   /** src/pages/craft/<slug>/index.astro 상세 페이지 유무 */
   detail?: true;
-  /** 외부 서비스 주소 */
   url?: string;
-  /** 연결할 글. anchor는 글에서 바로 보여줄 소제목의 id */
   post?: { slug: string; anchor?: Partial<Record<Language, string>> };
-  /** 영상 위에 겹치는 제목·날짜. 기본값은 아래쪽, 검정 */
   caption?: {
     position?: 'top' | 'bottom';
     color?: 'black' | 'white';
@@ -22,7 +19,6 @@ type Craft = {
 };
 
 export type CraftInfo = Craft & {
-  /** 카드가 이동할 곳 */
   link?: { href: string; isExternal?: boolean };
 };
 

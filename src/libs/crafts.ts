@@ -53,7 +53,6 @@ const crafts: Craft[] = [
     description: 'A bottom drawer with framer-motion.',
     date: new Date('2024-06-04'),
     detail: true,
-    caption: { color: 'white' },
   },
   {
     slug: 'dynamic-mail',

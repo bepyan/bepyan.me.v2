@@ -22,7 +22,7 @@ const scene = scenes[slug];
 
 if (!scene) {
   console.error(
-    `사용법: bun craft:record <slug> [--url 개발서버주소]\nslug: ${Object.keys(scenes).join(', ')}`,
+    `사용법: bun .agents/skills/craft-video/scripts/record.ts <slug> [--url 개발서버주소]\nslug: ${Object.keys(scenes).join(', ')}`,
   );
   process.exit(1);
 }
@@ -256,4 +256,6 @@ await $`ffmpeg -v error -y -i ${video} -vf ${`fps=${15 / seconds},scale=400:-2,t
 console.log(`✦ 받은 화면 ${capturedAt.length}장 → ${tickCount}칸`);
 console.log(`✦ 원본 ${video}`);
 console.log(`✦ 장면 모음 ${sheet}`);
-console.log(`✧ 확인 후: bun craft:video ${slug} ${video}`);
+console.log(
+  `✧ 확인 후: bun .agents/skills/craft-video/scripts/convert.ts ${slug} ${video}`,
+);

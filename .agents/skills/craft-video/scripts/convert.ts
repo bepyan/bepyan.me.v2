@@ -21,7 +21,7 @@ const [slug, input] = positionals;
 
 if (!slug || !input) {
   console.error(
-    '사용법: bun craft:video <slug> <녹화파일> [--start 초] [--duration 초]',
+    '사용법: bun .agents/skills/craft-video/scripts/convert.ts <slug> <녹화파일> [--start 초] [--duration 초]',
   );
   process.exit(1);
 }

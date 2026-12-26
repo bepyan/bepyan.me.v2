@@ -12,7 +12,7 @@ tags:
 
 개발을 하다 보면 환경 변수를 사용해야 하는 경우가 종종 있습니다.
 
-환경 변수를 다루기 위해서 webpack에서 `process.env`를 사용했는데, vite에서는 `import.meta.env`를 사용하도록 [**가이드**](https://ko.vite.dev/guide/env-and-mode)하고 있습니다.
+환경 변수를 다루기 위해서 webpack에서 `process.env`를 사용했는데, vite에서는 `import.meta.env`를 사용하도록 [가이드](https://ko.vite.dev/guide/env-and-mode)하고 있습니다.
 
 이들이 어떤 차이가 있는지 정확히 살펴봅시다.
 
@@ -20,9 +20,9 @@ tags:
 
 먼저, process와 import.meta의 차이에 대해서 알아야 합니다.
 
-[**process**](https://nodejs.org/api/process.html#process)는 **Node.js 환경에서 전역적으로 제공되는 객체**로, 현재 실행 중인 Node.js 프로세스에 대한 정보를 담고 있습니다. 여기서 `process.env`를 통해서 JavaScript 런타임 환경 변수를 접근할 수 있습니다.
+[`process`](https://nodejs.org/api/process.html#process)는 **Node.js 환경에서 전역적으로 제공되는 객체**로, 현재 실행 중인 Node.js 프로세스에 대한 정보를 담고 있습니다. 여기서 `process.env`를 통해서 JavaScript 런타임 환경 변수를 접근할 수 있습니다.
 
-[**import.meta**](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/import.meta)는 **ES 모듈의 메타 데이터를 저장하는 객체**입니다. ES 모듈을 쉽게 말하면 import 문법을 사용하는 코드인데요, `import.meta.url`를 통해 모듈이 로드된 파일 경로를 얻을 수 있고, `import.meta.env`를 통해 모듈의 환경 변수를 접근할 수 있습니다.
+[`import.meta`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/import.meta)는 **ES 모듈의 메타 데이터를 저장하는 객체**입니다. ES 모듈을 쉽게 말하면 import 문법을 사용하는 코드인데요, `import.meta.url`를 통해 모듈이 로드된 파일 경로를 얻을 수 있고, `import.meta.env`를 통해 모듈의 환경 변수를 접근할 수 있습니다.
 
 ```html title="브라우저에서 module 스크립트마다 독립적인 import.meta 객체를 갖습니다."
 <script type="module" src="/js/script-a.js"></script>

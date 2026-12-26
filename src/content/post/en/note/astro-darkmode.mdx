@@ -143,7 +143,7 @@ import ThemeHeadScript from '~/components/theme-head-script.astro';
 
 You should pay attention to having only the essential operations in `ThemeHeadScript`. When the browser encounters a script tag, it suspends the creation of DOM tree and runs the script. Therefore, the heavier the script, the slower the page loading speed.
 
-You should also note Astro's unique feature, [**Script & Style Directives**](https://docs.astro.build/en/reference/directives-reference/#script--style-directives). By default, Astro extracts scripts as module bundles(`type="module"`). Module bundles are executed after the page is loaded, so the screen flashing will occur.
+You should also note Astro's unique feature, [Script & Style Directives](https://docs.astro.build/en/reference/directives-reference/#script--style-directives). By default, Astro extracts scripts as module bundles(`type="module"`). Module bundles are executed after the page is loaded, so the screen flashing will occur.
 
 In Astro, you can declare [`is:inline`](https://docs.astro.build/en/reference/directives-reference/#isinline) on the script tag to prevent the script from being optimized into a module bundle, and directly insert it into HTML. When working that way, server-side data can be passed using `define:vars`.
 

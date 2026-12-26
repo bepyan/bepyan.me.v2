@@ -1,3 +1,4 @@
+import { getCraftList } from '~/libs/crafts';
 import { translatePath } from '~/libs/i18n';
 import { getPostInfoList, type PostInfo } from '~/libs/mdx';
 import { getSlideList } from '~/libs/slides';
@@ -7,6 +8,7 @@ export async function GET() {
   const siteUrl = import.meta.env.SITE;
   const posts = await getPostInfoList('all');
   const slides = getSlideList();
+  const crafts = await getCraftList('ko');
 
   const [koPosts, enPosts] = posts.reduce<[PostInfo[], PostInfo[]]>(
     ([ko, en], post) => {
@@ -67,6 +69,15 @@ export async function GET() {
     ${renderUrl('/writing')}
     ${renderUrl('/note')} 
     ${renderUrl('/craft')}
+    ${crafts
+      .filter((craft) => craft.detail)
+      .map((craft) =>
+        renderUrl(`/craft/${craft.slug}`, {
+          hasEn: false,
+          lastMod: formatDate(craft.date, 'yyyy-MM-dd'),
+        }),
+      )
+      .join('\n')}
     ${koPosts
       .map((post) => {
         const lastMod = formatDate(post.updatedDate ?? post.date, 'yyyy-MM-dd');

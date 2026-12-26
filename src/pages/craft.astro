@@ -1,17 +1,15 @@
 ---
-import type { AstroInstance } from 'astro';
-
 import BaseHeader from '~/components/base-header.astro';
 import BaseNav from '~/components/base-nav.astro';
+import CraftCard from '~/components/craft-card.astro';
 import CursorEffect from '~/components/cursor-effect.astro';
 import MainLayout from '~/layouts/main-layout.astro';
+import { getCraftList } from '~/libs/crafts';
 import { useI18n } from '~/libs/i18n';
 
-const crafts = Object.values<AstroInstance>(
-  await import.meta.glob('./craft/**/index.astro', { eager: true }),
-);
+const { lang, t } = useI18n(Astro.url);
 
-const { t } = useI18n(Astro.url);
+const crafts = await getCraftList(lang);
 
 const title = t('nav.craft');
 const description = t('nav.craft.desc');
@@ -21,18 +19,49 @@ const description = t('nav.craft.desc');
   <BaseHeader {title} {description}>
     <BaseNav class="mt-1.5" />
   </BaseHeader>
-  <section data-animate data-animate-speed="slow" class="my-14">
-    <div>
-      {
-        crafts.map((craft) => (
-          <div>
-            <a class="link" href={craft.url}>
-              {craft.url}
-            </a>
-          </div>
-        ))
-      }
-    </div>
+  <section
+    data-animate
+    class="craft-grid mt-14 columns-1 gap-2 sm:columns-2 lg:columns-3"
+  >
+    {
+      crafts.map((craft) => (
+        <CraftCard {craft} class="craft-item mb-2 break-inside-avoid" />
+      ))
+    }
   </section>
+  {/* offsetTop은 등장 애니메이션의 transform에 영향받지 않는다 */}
+  <script is:inline>
+    [...document.querySelectorAll('.craft-item')]
+      .sort((a, b) => a.offsetTop - b.offsetTop || a.offsetLeft - b.offsetLeft)
+      .forEach((item, i) => item.style.setProperty('--lv', i ** 0.8));
+  </script>
   <CursorEffect />
 </MainLayout>
+
+<style>
+  .craft-grid {
+    --grid-width: min(
+      var(--page-width),
+      100vw - var(--body-margin-left) - var(--body-margin-right)
+    );
+
+    margin-inline: calc((100% - var(--grid-width)) / 2);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .craft-grid > :global(.craft-item) {
+      --delay: 50ms;
+
+      animation-name: craft-intro;
+      animation-duration: 0.5s;
+      animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+  }
+
+  @keyframes craft-intro {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.98);
+    }
+  }
+</style>

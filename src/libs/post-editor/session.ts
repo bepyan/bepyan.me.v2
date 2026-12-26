@@ -1,5 +1,6 @@
 import type { EditorView } from '@codemirror/view';
 
+import { getHost } from '../favicon';
 import type { Slot } from './block-gap';
 import { formatCode, parseCode } from './code-fence';
 import {
@@ -59,6 +60,11 @@ export const createSession = ({
   const images = [
     ...host.querySelectorAll<HTMLElement>('figure, img:not(figure img)'),
   ];
+  const faviconHosts = new Set(
+    [
+      ...document.querySelectorAll<HTMLAnchorElement>('a[data-favicon]'),
+    ].flatMap((link) => getHost(link.href) ?? []),
+  );
   const original = document.createDocumentFragment();
   original.append(...host.childNodes);
 
@@ -70,6 +76,7 @@ export const createSession = ({
     doc: parts?.code ?? (text === BLANK_LINE ? '' : text),
     kind,
     images,
+    faviconHosts,
     ...actions,
   });
 

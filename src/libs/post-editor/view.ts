@@ -33,6 +33,7 @@ interface EditorViewOptions extends EditorActions {
   doc: string;
   kind: EditorKind;
   images?: HTMLElement[];
+  faviconHosts?: Set<string>;
 }
 
 const readOnly = new Compartment();
@@ -122,6 +123,7 @@ export const createEditorView = ({
   doc,
   kind,
   images = [],
+  faviconHosts = new Set(),
   onSave,
   onInsertBelow,
   onRemove,
@@ -162,7 +164,11 @@ export const createEditorView = ({
   if (kind !== 'code' && kind !== 'title') {
     extensions.push(
       markdownExtension(),
-      livePreview({ kind: kind === 'new' ? 'text' : kind, images }),
+      livePreview({
+        kind: kind === 'new' ? 'text' : kind,
+        images,
+        faviconHosts,
+      }),
     );
   }
   if (kind === 'list' || kind === 'code' || kind === 'new') {

@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 import { type ReactNode, type Ref, useState } from 'react';
 import useMeasure from 'react-use-measure';
 
-import { cn } from '~/libs/utils';
+import { cn } from '~/lib/utils';
 
 function Wrapper({
   className,

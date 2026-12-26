@@ -24,9 +24,9 @@ import {
   getDefaultPathname,
   type Language,
   translatePath,
-} from '~/libs/i18n';
-import { contentToDescription, getPostType } from '~/libs/mdx';
-import { formatDate, removeTrailingSlash } from '~/libs/utils';
+} from '~/lib/i18n';
+import { contentToDescription, getPostType } from '~/lib/mdx';
+import { formatDate, removeTrailingSlash } from '~/lib/utils';
 
 export type Props = {
   lang: Language;
@@ -125,6 +125,6 @@ const i18nJsonLd = noI18n
 
 <script>
   if (import.meta.env.DEV) {
-    import('~/libs/post-editor').then(({ initPostEditor }) => initPostEditor());
+    import('~/lib/post-editor').then(({ initPostEditor }) => initPostEditor());
   }
 </script>

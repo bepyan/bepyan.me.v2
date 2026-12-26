@@ -1,8 +1,8 @@
 import { throttle } from 'es-toolkit';
 import { useEffect, useState } from 'react';
 
-import { type TOCSection } from '~/libs/toc';
-import { cn } from '~/libs/utils';
+import { type TOCSection } from '~/lib/toc';
+import { cn } from '~/lib/utils';
 
 export default function TableOfContent({
   toc,

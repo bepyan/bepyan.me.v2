@@ -1,13 +1,13 @@
 ---
 import PostLayout from '~/layouts/post-layout.astro';
-import { getLangFromSlug } from '~/libs/i18n/utils';
+import { getLangFromSlug } from '~/lib/i18n/utils';
 import {
   getPostCollection,
   getRelatedPosts,
   isNote,
   isWriting,
   resolveSlug,
-} from '~/libs/mdx';
+} from '~/lib/mdx';
 
 export async function getStaticPaths() {
   const posts = await getPostCollection();

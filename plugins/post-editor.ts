@@ -5,11 +5,11 @@ import { compile } from '@mdx-js/mdx';
 import { z } from 'astro/zod';
 import type { Plugin } from 'vite';
 
-import { moveBlock } from '../src/libs/post-editor/move-block';
+import { moveBlock } from '../src/lib/post-editor/move-block';
 import {
   FRONTMATTER,
   getSourceVersion,
-} from '../src/libs/post-editor/source-version';
+} from '../src/lib/post-editor/source-version';
 import { EditError, parseJsonBody, useDevEndpoint } from './dev-endpoint';
 import { clearOwnWrite, markOwnWrite, replaceOwnReload } from './post-refresh';
 

@@ -1,4 +1,4 @@
-import type { SlideMeta } from '~/libs/slides';
+import type { SlideMeta } from '~/lib/slides';
 
 export default {
   title: '슬라이드 시작하기',

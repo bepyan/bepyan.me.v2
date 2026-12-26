@@ -1,7 +1,7 @@
 import { Glob } from 'bun';
 
 import { ensureFavicon } from '../plugins/favicon-store';
-import { getHost } from '../src/libs/favicon';
+import { getHost } from '../src/lib/favicon';
 
 const BOLD_LINK_URL =
   /(?:\[\*\*[^\]]+\*\*|\*\*\[[^\]]+)\]\(<?(https?:\/\/[^\s)>]+)/g;

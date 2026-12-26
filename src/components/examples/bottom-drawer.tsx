@@ -13,7 +13,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import useMeasure from 'react-use-measure';
 
-import { cn } from '~/libs/utils';
+import { cn } from '~/lib/utils';
 
 export function BottomDrawerDemo() {
   return (

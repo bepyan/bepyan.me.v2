@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 
 import ProgressCircular from '~/components/ui/progress-circular';
-import { cn } from '~/libs/utils';
+import { cn } from '~/lib/utils';
 
 interface DynamicTocProps {
   title: string;

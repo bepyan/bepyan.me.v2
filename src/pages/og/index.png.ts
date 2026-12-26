@@ -1,5 +1,5 @@
 import { SITE } from '~/consts';
-import { generateOgImage } from '~/libs/og-image';
+import { generateOgImage } from '~/lib/og-image';
 
 export async function GET() {
   const ogImage = await generateOgImage({

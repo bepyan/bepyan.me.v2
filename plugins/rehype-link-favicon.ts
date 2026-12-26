@@ -2,7 +2,7 @@ import type { RehypePlugin } from '@astrojs/markdown-remark';
 import type { Element, Nodes, Parents, Root } from 'hast';
 import { visit } from 'unist-util-visit';
 
-import { getFaviconAttributes, getHost } from '../src/libs/favicon';
+import { getFaviconAttributes, getHost } from '../src/lib/favicon';
 import { ensureFavicon, hasFavicon } from './favicon-store';
 
 interface LinkFaviconOptions {

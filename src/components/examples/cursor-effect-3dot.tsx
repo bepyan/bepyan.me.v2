@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 
-import { cn } from '~/libs/utils';
+import { cn } from '~/lib/utils';
 
 import styles from './cursor-effect-3dot.module.css';
 

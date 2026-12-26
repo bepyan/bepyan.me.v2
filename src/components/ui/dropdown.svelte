@@ -9,8 +9,8 @@
   import { createEventDispatcher } from 'svelte';
 
   import { buttonVariants } from '~/components/ui/button';
-  import clickOutside from '~/libs/svelte/use-click-outside';
-  import { cn } from '~/libs/utils';
+  import clickOutside from '~/lib/svelte/use-click-outside';
+  import { cn } from '~/lib/utils';
 
   interface Props {
     items?: DropdownItem[];

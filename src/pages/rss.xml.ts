@@ -2,7 +2,7 @@ import rss from '@astrojs/rss';
 import type { APIContext } from 'astro';
 
 import { SITE } from '~/consts';
-import { getPostInfoList } from '~/libs/mdx';
+import { getPostInfoList } from '~/lib/mdx';
 
 export async function GET(context: APIContext) {
   const posts = await getPostInfoList('all');

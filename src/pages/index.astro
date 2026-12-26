@@ -5,10 +5,10 @@ import CursorEffect from '~/components/cursor-effect.astro';
 import LinkPreviewScript from '~/components/link-preview-script.astro';
 import { NAV } from '~/consts';
 import MainLayout from '~/layouts/main-layout.astro';
-import { getCraftList } from '~/libs/crafts';
-import { useI18n } from '~/libs/i18n';
-import { getNotePostInfoList, getWritingPostInfoList } from '~/libs/mdx';
-import { cn, formatDate } from '~/libs/utils';
+import { getCraftList } from '~/lib/crafts';
+import { useI18n } from '~/lib/i18n';
+import { getNotePostInfoList, getWritingPostInfoList } from '~/lib/mdx';
+import { cn, formatDate } from '~/lib/utils';
 
 const { url } = Astro;
 const { lang, p, t } = useI18n(url);

@@ -1,6 +1,6 @@
 import { motion, MotionValue } from 'motion/react';
 
-import { cn } from '~/libs/utils';
+import { cn } from '~/lib/utils';
 
 export default function ProgressCircular(props: {
   progress: MotionValue<number>;

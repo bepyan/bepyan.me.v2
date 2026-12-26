@@ -1,4 +1,4 @@
-// import { isProd } from '~/libs/utils';
+// import { isProd } from '~/lib/utils';
 
 // type RecodeEventProps = {
 //   action: string;

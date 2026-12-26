@@ -4,10 +4,10 @@ import '~/styles/slides.css';
 import BaseHead from '~/components/base-head.astro';
 import MonitoringScript from '~/components/monitoring-script.astro';
 import ThemeHeadScript from '~/components/theme-head-script.astro';
-import { type Language, useI18n } from '~/libs/i18n';
-import { getSlideList, type SlideMeta } from '~/libs/slides';
-import { STORAGE_THEME_KEY } from '~/libs/stores/theme';
-import { cn, removeTrailingSlash } from '~/libs/utils';
+import { type Language, useI18n } from '~/lib/i18n';
+import { getSlideList, type SlideMeta } from '~/lib/slides';
+import { STORAGE_THEME_KEY } from '~/lib/stores/theme';
+import { cn, removeTrailingSlash } from '~/lib/utils';
 
 type Props = {
   meta: SlideMeta;
@@ -587,7 +587,7 @@ const t = text[lang];
   });
 
   if (import.meta.env.DEV) {
-    import('~/libs/slide-editor').then(({ createSlideEditor }) => {
+    import('~/lib/slide-editor').then(({ createSlideEditor }) => {
       const editor = createSlideEditor(deck, slides);
       MENU_ACTIONS.edit = editor.toggle;
       CODE_ACTIONS.KeyE = editor.toggle;

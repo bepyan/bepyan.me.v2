@@ -9,7 +9,7 @@ description: 공방(/craft) 카드의 미리보기 영상과 포스터를 녹화
 
 ## 작업 순서
 
-1. **카드 등록**: 새 craft면 `src/libs/crafts.ts`에 항목을 넣는다. 정적 이미지만 쓰는 사이드 프로젝트는 `url`과 포스터(`public/craft/<slug>.webp`)만 준비하고 4번으로 간다. 완료 조건: `slug`가 정해졌고 글과 연결했다면 `anchor`가 데모 바로 위 소제목의 id와 일치한다.
+1. **카드 등록**: 새 craft면 `src/lib/crafts.ts`에 항목을 넣는다. 정적 이미지만 쓰는 사이드 프로젝트는 `url`과 포스터(`public/craft/<slug>.webp`)만 준비하고 4번으로 간다. 완료 조건: `slug`가 정해졌고 글과 연결했다면 `anchor`가 데모 바로 위 소제목의 id와 일치한다.
 2. **장면 작성**: [scripts/scenes.ts](scripts/scenes.ts)에 `<slug>` 장면을 넣거나 고친다. 구도와 움직임은 [영상 기준](#영상-기준)을 따르고, 비슷한 기존 장면에서 시작한다.
 3. **녹화**: 이 워크트리의 dev 서버를 띄우고 `bun .agents/skills/craft-video/scripts/record.ts <slug> --url <서버 주소>`를 실행한다. 출력된 장면 모음 이미지를 열어 본다. 완료 조건: 모든 장면이 영상 기준을 통과한다. 어긋나면 2번으로 돌아간다.
 4. **변환**: `bun .agents/skills/craft-video/scripts/convert.ts <slug> <원본 mp4>`로 `public/craft`에 반영한다. 완료 조건: `/craft`를 라이트와 다크로 열었을 때 제목과 날짜가 읽힌다. 안 읽히면 `caption`의 `position`이나 `color`를 바꾼다.

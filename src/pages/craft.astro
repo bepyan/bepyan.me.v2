@@ -4,8 +4,8 @@ import BaseNav from '~/components/base-nav.astro';
 import CraftCard from '~/components/craft-card.astro';
 import CursorEffect from '~/components/cursor-effect.astro';
 import MainLayout from '~/layouts/main-layout.astro';
-import { getCraftList, getCraftPoster } from '~/libs/crafts';
-import { useI18n } from '~/libs/i18n';
+import { getCraftList, getCraftPoster } from '~/lib/crafts';
+import { useI18n } from '~/lib/i18n';
 
 const { lang, t } = useI18n(Astro.url);
 

@@ -2,7 +2,7 @@
 
 import { type CSSProperties, useState } from 'react';
 
-import { cn } from '~/libs/utils';
+import { cn } from '~/lib/utils';
 
 import { ScrollPreview } from './shared/scroll-preview';
 import { SegmentedControl } from './shared/segmented-control';

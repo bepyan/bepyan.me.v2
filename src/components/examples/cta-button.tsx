@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 
-import { cn } from '~/libs/utils';
+import { cn } from '~/lib/utils';
 
 import styles from './cta-button.module.css';
 

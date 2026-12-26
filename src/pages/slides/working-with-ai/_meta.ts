@@ -1,4 +1,4 @@
-import type { SlideMeta } from '~/libs/slides';
+import type { SlideMeta } from '~/lib/slides';
 
 export default {
   title: '현업자가 말하는 AI로 일하는 법',

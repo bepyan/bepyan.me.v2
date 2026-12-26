@@ -1,8 +1,8 @@
 import type { APIContext } from 'astro';
 
-import { getPostCollection } from '~/libs/mdx';
-import { generateOgImage } from '~/libs/og-image';
-import { formatDate } from '~/libs/utils';
+import { getPostCollection } from '~/lib/mdx';
+import { generateOgImage } from '~/lib/og-image';
+import { formatDate } from '~/lib/utils';
 
 const posts = await getPostCollection();
 

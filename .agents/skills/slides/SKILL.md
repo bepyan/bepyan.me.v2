@@ -24,7 +24,7 @@ description: 이 저장소의 발표 자료(src/pages/slides/<slug>)를 새로 �
 
 ```ts
 // _meta.ts
-import type { SlideMeta } from '~/libs/slides';
+import type { SlideMeta } from '~/lib/slides';
 
 export default {
   title: '발표 자료 제목',

@@ -4,9 +4,9 @@ import BaseNav from '~/components/base-nav.astro';
 import CursorEffect from '~/components/cursor-effect.astro';
 import LinkPreviewScript from '~/components/link-preview-script.astro';
 import MainLayout from '~/layouts/main-layout.astro';
-import { useI18n } from '~/libs/i18n';
-import { getPostInfoList } from '~/libs/mdx';
-import { formatDate, groupByYear } from '~/libs/utils';
+import { useI18n } from '~/lib/i18n';
+import { getPostInfoList } from '~/lib/mdx';
+import { formatDate, groupByYear } from '~/lib/utils';
 
 const { lang, t } = useI18n(Astro.url);
 

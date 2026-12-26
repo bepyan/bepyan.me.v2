@@ -8,7 +8,7 @@ import {
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu';
 import { DotIcon, MoonIcon, SunIcon } from '~/components/ui/icons';
-import { THEME_MAP, type ThemeKey, themeStore } from '~/libs/stores/theme';
+import { THEME_MAP, type ThemeKey, themeStore } from '~/lib/stores/theme';
 
 export default function ThemeDropdown() {
   const theme = useStore(themeStore);

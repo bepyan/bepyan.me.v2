@@ -4,7 +4,7 @@ import { Command } from 'cmdk';
 import { debounce } from 'es-toolkit';
 import React from 'react';
 
-import { pagefindSearch, type PagefindSearchData } from '~/libs/pagefind';
+import { pagefindSearch, type PagefindSearchData } from '~/lib/pagefind';
 
 export function PagefindRaycast() {
   const inputRef = React.useRef<HTMLInputElement | null>(null);

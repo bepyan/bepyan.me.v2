@@ -1,6 +1,6 @@
 import { type CSSProperties, type ReactNode, useState } from 'react';
 
-import { cn } from '~/libs/utils';
+import { cn } from '~/lib/utils';
 
 import styles from './liquid-glass-button.module.css';
 import { ScrollPreview } from './shared/scroll-preview';

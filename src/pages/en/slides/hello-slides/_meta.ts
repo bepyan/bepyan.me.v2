@@ -1,4 +1,4 @@
-import type { SlideMeta } from '~/libs/slides';
+import type { SlideMeta } from '~/lib/slides';
 
 export default {
   title: 'Getting Started with Slides',

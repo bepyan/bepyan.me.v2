@@ -5,7 +5,7 @@ import { type RefObject, useEffect, useRef, useState } from 'react';
 import { useOnClickOutside } from 'usehooks-ts';
 
 import Spinner from '~/components/ui/spinner';
-import { cn } from '~/libs/utils';
+import { cn } from '~/lib/utils';
 
 type FormState = 'idle' | 'loading' | 'success';
 

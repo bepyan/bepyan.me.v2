@@ -3,7 +3,7 @@
 import { type ReactNode, useRef, useState } from 'react';
 import { renderSVG } from 'uqr';
 
-import { cn } from '~/libs/utils';
+import { cn } from '~/lib/utils';
 
 // iPadOS는 데스크톱 UA(MacIntel)를 쓰므로 터치 지원으로 구분한다
 const isIOS =

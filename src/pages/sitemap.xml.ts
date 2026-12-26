@@ -1,8 +1,8 @@
-import { getCraftList } from '~/libs/crafts';
-import { translatePath } from '~/libs/i18n';
-import { getPostInfoList, type PostInfo } from '~/libs/mdx';
-import { getSlideList } from '~/libs/slides';
-import { formatDate, removeTrailingSlash } from '~/libs/utils';
+import { getCraftList } from '~/lib/crafts';
+import { translatePath } from '~/lib/i18n';
+import { getPostInfoList, type PostInfo } from '~/lib/mdx';
+import { getSlideList } from '~/lib/slides';
+import { formatDate, removeTrailingSlash } from '~/lib/utils';
 
 export async function GET() {
   const siteUrl = import.meta.env.SITE;

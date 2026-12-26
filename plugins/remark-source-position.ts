@@ -2,7 +2,7 @@ import type { RemarkPlugin } from '@astrojs/markdown-remark';
 import type { Nodes, Root } from 'mdast';
 import { visit } from 'unist-util-visit';
 
-import { getSourceVersion } from '../src/libs/post-editor/source-version';
+import { getSourceVersion } from '../src/lib/post-editor/source-version';
 
 const RANGE_ATTRIBUTE = 'data-src-range';
 const BLOCK_ATTRIBUTE = 'data-src-block';

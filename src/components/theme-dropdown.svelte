@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { THEME_MAP, themeStore, type ThemeValue } from '~/libs/stores/theme';
+  import { THEME_MAP, themeStore, type ThemeValue } from '~/lib/stores/theme';
 
   import type { DropdownItem } from './ui/dropdown.svelte';
   import Dropdown from './ui/dropdown.svelte';

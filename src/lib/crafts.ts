@@ -1,7 +1,7 @@
 import sharp from 'sharp';
 
-import { type Language, translatePath } from '~/libs/i18n';
-import { getPostInfoList, sortDateDesc } from '~/libs/mdx';
+import { type Language, translatePath } from '~/lib/i18n';
+import { getPostInfoList, sortDateDesc } from '~/lib/mdx';
 
 type Craft = {
   slug: string;

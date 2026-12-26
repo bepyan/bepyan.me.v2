@@ -10,7 +10,7 @@ import {
   type Language,
   languages,
   useI18n,
-} from '~/libs/i18n';
+} from '~/lib/i18n';
 
 import { DotIcon, HeroiconsLanguage } from './ui/icons';
 

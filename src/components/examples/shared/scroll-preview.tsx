@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { cn } from '~/libs/utils';
+import { cn } from '~/lib/utils';
 
 const COLORS = [
   'from-rose-400 to-orange-300',

@@ -5,12 +5,12 @@ import { fileURLToPath } from 'node:url';
 import type { AstroIntegration } from 'astro';
 import { parseHTML } from 'linkedom';
 
-import { extractPreview } from '../src/libs/link-preview/extract';
+import { extractPreview } from '../src/lib/link-preview/extract';
 import {
   isPostPath,
   toPreviewPath,
   trimSlash,
-} from '../src/libs/link-preview/shared';
+} from '../src/lib/link-preview/shared';
 
 const toDocument = (preview: string) =>
   `<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"></head><body>${preview}</body></html>`;

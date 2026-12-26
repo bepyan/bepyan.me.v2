@@ -1,9 +1,9 @@
 import { type CollectionEntry, getCollection } from 'astro:content';
 
 import { externalWritings } from '~/content/_constants';
-import { compareTwoStrings } from '~/libs/dice-coefficient-kr';
-import { getLangFromSlug, type Language, translatePath } from '~/libs/i18n';
-import { getSlideList } from '~/libs/slides';
+import { compareTwoStrings } from '~/lib/dice-coefficient-kr';
+import { getLangFromSlug, type Language, translatePath } from '~/lib/i18n';
+import { getSlideList } from '~/lib/slides';
 
 import { isDev } from './utils';
 

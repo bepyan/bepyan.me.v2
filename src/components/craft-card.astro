@@ -1,0 +1,107 @@
+---
+import { existsSync } from 'node:fs';
+
+import type { CraftInfo, CraftPoster } from '~/libs/crafts';
+import { cn, formatDate } from '~/libs/utils';
+
+type Props = {
+  craft: CraftInfo;
+  poster: CraftPoster;
+  class?: string;
+  style?: string;
+};
+
+const { craft, poster, class: className, style } = Astro.props;
+const { slug, title, description, date, link, caption } = craft;
+const { position = 'bottom', color = 'black' } = caption ?? {};
+
+const video = `/craft/${slug}.mp4`;
+const hasVideo = existsSync(`public${video}`);
+
+const { src, width, height } = poster;
+
+const Tag = link ? 'a' : 'div';
+const linkProps = link && {
+  href: link.href,
+  ...(link.isExternal && { target: '_blank', rel: 'noopener noreferrer' }),
+};
+---
+
+<Tag
+  {...linkProps}
+  style={`aspect-ratio: ${width} / ${height}; ${style ?? ''}`}
+  class={cn(
+    'bg-page relative block overflow-hidden rounded-xl border',
+    link &&
+      'ring-border transition-[scale,border-color] duration-150 ease-out outline-none hover:border-gray-300 focus-visible:ring-3 active:scale-[0.98] motion-reduce:active:scale-100',
+    className,
+  )}
+>
+  {
+    hasVideo ? (
+      <video
+        class="block h-full w-full object-cover"
+        data-craft-video
+        src={video}
+        poster={src}
+        {width}
+        {height}
+        aria-label={description}
+        muted
+        loop
+        playsinline
+        disablepictureinpicture
+        preload="none"
+      />
+    ) : (
+      <img
+        class="block h-full w-full object-cover"
+        {src}
+        alt={description}
+        {width}
+        {height}
+      />
+    )
+  }
+  <div
+    class={cn(
+      'pointer-events-none absolute inset-x-0 flex items-center justify-between gap-2 px-3 py-2 font-sans text-xs',
+      position === 'top' ? 'top-0' : 'bottom-0',
+      color === 'black' && 'text-black',
+      color === 'white' && [
+        'from-black/60 to-transparent text-white',
+        position === 'top' ? 'bg-linear-to-b pb-8' : 'bg-linear-to-t pt-8',
+      ],
+    )}
+  >
+    <span class="font-medium">{title}</span>
+    <span class="shrink-0 opacity-70">{formatDate(date, 'yyyy. MM.')}</span>
+  </div>
+</Tag>
+
+<script>
+  const videos =
+    document.querySelectorAll<HTMLVideoElement>('[data-craft-video]');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const visible = new Set<HTMLVideoElement>();
+
+  const sync = (video: HTMLVideoElement) => {
+    if (visible.has(video) && !reducedMotion.matches) {
+      video.play().catch(() => {});
+    } else {
+      video.pause();
+    }
+  };
+
+  const observer = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      const video = target as HTMLVideoElement;
+      if (isIntersecting) visible.add(video);
+      else visible.delete(video);
+      sync(video);
+    }
+  });
+
+  videos.forEach((video) => observer.observe(video));
+  reducedMotion.addEventListener('change', () => videos.forEach(sync));
+</script>

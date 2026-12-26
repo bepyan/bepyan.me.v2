@@ -39,5 +39,15 @@ const lang = props.lang ?? getLangFromUrl(Astro.url);
     </div>
     <BaseFooter />
     <PagefindScript />
+    {
+      /* 다른 페이지에서 앵커로 들어올 때는 스크롤 애니메이션 없이 바로 보여준다 */
+    }
+    <script is:inline>
+      window.addEventListener('load', () =>
+        requestAnimationFrame(() =>
+          document.documentElement.toggleAttribute('data-smooth-scroll', true),
+        ),
+      );
+    </script>
   </body>
 </html>

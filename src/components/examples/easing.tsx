@@ -1,7 +1,7 @@
 'use client';
 
+import { motion } from 'motion/react';
 import { type ReactNode, type Ref, useState } from 'react';
-import Marquee from 'react-fast-marquee';
 import useMeasure from 'react-use-measure';
 
 import { cn } from '~/libs/utils';
@@ -59,13 +59,17 @@ export function Easing() {
 export function Linear() {
   return (
     <Wrapper>
-      <Marquee className="flex h-full items-center" speed={20}>
-        {[...Array(20)].map((_, i) => (
+      <motion.div
+        className="flex h-full w-max items-center"
+        animate={{ x: ['0%', '-50%'] }}
+        transition={{ duration: 60, ease: 'linear', repeat: Infinity }}
+      >
+        {[...Array(40)].map((_, i) => (
           <div key={i} className="mr-2">
             Linear
           </div>
         ))}
-      </Marquee>
+      </motion.div>
     </Wrapper>
   );
 }

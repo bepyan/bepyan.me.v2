@@ -5,6 +5,7 @@ import CursorEffect from '~/components/cursor-effect.astro';
 import LinkPreviewScript from '~/components/link-preview-script.astro';
 import { NAV } from '~/consts';
 import MainLayout from '~/layouts/main-layout.astro';
+import { getCraftList } from '~/libs/crafts';
 import { useI18n } from '~/libs/i18n';
 import { getNotePostInfoList, getWritingPostInfoList } from '~/libs/mdx';
 import { cn, formatDate } from '~/libs/utils';
@@ -12,10 +13,29 @@ import { cn, formatDate } from '~/libs/utils';
 const { url } = Astro;
 const { lang, p, t } = useI18n(url);
 
-const [writingList, noteList] = await Promise.all([
+const [writingList, noteList, craftList] = await Promise.all([
   getWritingPostInfoList(lang),
   getNotePostInfoList(lang),
+  getCraftList(lang),
 ]);
+
+type ListEntry = {
+  title: string;
+  date: Date;
+  href?: string;
+  isNewTab?: boolean;
+};
+
+const lists: Record<(typeof NAV)[number], ListEntry[]> = {
+  writing: writingList.map((post) => ({ ...post, isNewTab: post.isSlide })),
+  note: noteList,
+  craft: craftList.map(({ title, date, link }) => ({
+    title,
+    date,
+    href: link?.href,
+    isNewTab: link?.isExternal,
+  })),
+};
 
 const LIST_SIZE = 4;
 const START_OPACITY = 0.2;
@@ -54,45 +74,30 @@ const renderListItemOpacity = (i: number) => {
               <span>, {t(`nav.${item}.desc`)}</span>
             </div>
             <ul class="relative ml-3 flex flex-col-reverse gap-1.5 rounded-bl-lg border-b border-l py-3 pr-1 pl-4 md:w-3/4">
-              {item === 'writing' &&
-                writingList.slice(0, LIST_SIZE).map((post, i) => (
-                  <li style={{ opacity: renderListItemOpacity(i) }}>
+              {lists[item].slice(0, LIST_SIZE).map((entry, i) => (
+                <li style={{ opacity: renderListItemOpacity(i) }}>
+                  {entry.href ? (
                     <a
                       class="link peer"
-                      href={post.href}
-                      target={post.isSlide ? '_blank' : undefined}
+                      href={entry.href}
+                      target={entry.isNewTab ? '_blank' : undefined}
                     >
-                      {post.title}
+                      {entry.title}
                     </a>
-                    <span
-                      class={cn(
-                        'text-2xs ml-1 max-sm:hidden',
-                        i > 0 &&
-                          'opacity-0 transition-all ease-out peer-hover:opacity-100',
-                      )}
-                    >
-                      {formatDate(post.date, 'yy.MM.dd')}
-                    </span>
-                  </li>
-                ))}
-              {item === 'note' &&
-                noteList.slice(0, LIST_SIZE).map((post, i) => (
-                  <li style={{ opacity: renderListItemOpacity(i) }}>
-                    <a class="link peer mr-1" href={post.href}>
-                      {post.title}
-                    </a>
-                    <span
-                      class={cn(
-                        'text-2xs ml-1 max-sm:hidden',
-                        i > 0 &&
-                          'opacity-0 transition-all ease-out peer-hover:opacity-100',
-                      )}
-                    >
-                      {formatDate(post.date, 'yy.MM.dd')}
-                    </span>
-                  </li>
-                ))}
-              {item === 'craft' && <li>{t('wip')}</li>}
+                  ) : (
+                    <span class="peer">{entry.title}</span>
+                  )}
+                  <span
+                    class={cn(
+                      'text-2xs ml-1 max-sm:hidden',
+                      i > 0 &&
+                        'opacity-0 transition-all ease-out peer-hover:opacity-100',
+                    )}
+                  >
+                    {formatDate(entry.date, 'yy.MM.dd')}
+                  </span>
+                </li>
+              ))}
             </ul>
           </div>
         ))

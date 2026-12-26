@@ -35,6 +35,7 @@ export default defineConfig({
   redirects: {
     '/slides': '/writing',
     '/en/slides': '/en/writing',
+    '/craft/liquid-glass-button': '/post/liquid-glass-button#글-위에-띄워-보기',
   },
   vite: {
     plugins: [tailwindcss(), slideEditor(), postEditor(), faviconServer()],

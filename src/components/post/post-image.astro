@@ -1,7 +1,7 @@
 ---
 import fs from 'node:fs/promises';
 
-import { getPlaiceholder } from 'plaiceholder';
+import { getImagePlaceholder } from '~/lib/image-placeholder';
 
 type Props = {
   src: string;
@@ -30,15 +30,13 @@ const getImageBuffer = async (src: string) => {
 };
 
 const imageBuffer = await getImageBuffer(src);
-const {
-  metadata: { width, height },
-  css,
-} = await getPlaiceholder(imageBuffer);
+const { width, height, placeholder } = await getImagePlaceholder(imageBuffer);
 ---
 
 <figure>
   <div class="relative block overflow-hidden">
-    <div style={css} class="absolute inset-0 -z-10 blur-2xl filter"></div>
+    <div style={placeholder} class="absolute inset-0 -z-10 blur-2xl filter">
+    </div>
     <img {src} {alt} {width} {height} />
   </div>
   {isValidCaption && <figcaption>{alt}</figcaption>}

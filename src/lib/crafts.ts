@@ -1,8 +1,10 @@
 import { readFile } from 'node:fs/promises';
 
-import { getPlaiceholder, type GetPlaiceholderReturn } from 'plaiceholder';
-
 import { type Language, translatePath } from '~/lib/i18n';
+import {
+  getImagePlaceholder,
+  type ImagePlaceholder,
+} from '~/lib/image-placeholder';
 import { getPostInfoList, sortDateDesc } from '~/lib/mdx';
 
 type Craft = {
@@ -24,12 +26,7 @@ export type CraftInfo = Craft & {
   link?: { href: string; isExternal?: boolean };
 };
 
-export type CraftPoster = {
-  src: string;
-  width: number;
-  height: number;
-  placeholder: GetPlaiceholderReturn['css'];
-};
+export type CraftPoster = ImagePlaceholder & { src: string };
 
 const crafts: Craft[] = [
   {
@@ -125,9 +122,8 @@ export const getCraft = (slug: string): Craft => {
 
 export const getCraftPoster = async (slug: string): Promise<CraftPoster> => {
   const src = `/craft/${slug}.webp`;
-  const {
-    metadata: { width, height },
-    css: placeholder,
-  } = await getPlaiceholder(await readFile(`public${src}`));
-  return { src, width, height, placeholder };
+  return {
+    src,
+    ...(await getImagePlaceholder(await readFile(`public${src}`))),
+  };
 };

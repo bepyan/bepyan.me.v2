@@ -18,7 +18,7 @@ const { position = 'bottom', color = 'black' } = caption ?? {};
 const video = `/craft/${slug}.mp4`;
 const hasVideo = existsSync(`public${video}`);
 
-const { src, width, height } = poster;
+const { src, width, height, placeholder } = poster;
 
 const Tag = link ? 'a' : 'div';
 const linkProps = link && {
@@ -31,12 +31,13 @@ const linkProps = link && {
   {...linkProps}
   style={`aspect-ratio: ${width} / ${height}; ${style ?? ''}`}
   class={cn(
-    'bg-page relative block overflow-hidden rounded-xl border',
+    'bg-page relative isolate block overflow-hidden rounded-xl border',
     link &&
       'ring-border transition-[scale,border-color] duration-150 ease-out outline-none hover:border-gray-300 focus-visible:ring-3 active:scale-[0.98] motion-reduce:active:scale-100',
     className,
   )}
 >
+  <div style={placeholder} class="absolute -inset-20 -z-10 blur-2xl"></div>
   {
     hasVideo ? (
       <video

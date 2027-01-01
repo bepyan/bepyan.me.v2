@@ -20,7 +20,10 @@ export function SegmentedControl<T extends string>({
 
   return (
     <div
-      className={cn('flex gap-1 rounded-full border p-1 text-sm', className)}
+      className={cn(
+        'isolate flex gap-1 rounded-full border p-1 text-sm',
+        className,
+      )}
     >
       {items.map((item) => (
         <button
@@ -41,7 +44,7 @@ export function SegmentedControl<T extends string>({
               }
             />
           )}
-          <span className="relative">{item}</span>
+          <span className="relative z-10">{item}</span>
         </button>
       ))}
     </div>

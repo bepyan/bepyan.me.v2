@@ -1,9 +1,18 @@
 <script>
   import mediumZoom from 'medium-zoom';
 
+  const DESKTOP_MARGIN = 24;
+
+  const phoneQuery = window.matchMedia('(max-width: 480px)');
+  const getMargin = () => (phoneQuery.matches ? 0 : DESKTOP_MARGIN);
+
   const zoom = mediumZoom('.mdx img', {
-    margin: 24,
+    margin: getMargin(),
+    scrollOffset: DESKTOP_MARGIN,
     background: 'var(--page-background)',
   });
+  phoneQuery.addEventListener('change', () =>
+    zoom.update({ margin: getMargin() }),
+  );
   document.addEventListener('post:refresh', () => zoom.attach('.mdx img'));
 </script>

@@ -1,63 +1,47 @@
 ---
 import type { HTMLAttributes } from 'astro/types';
 
-import PostImage from '~/components/post/post-image.astro';
-import { cn } from '~/lib/utils';
-
 type Props = HTMLAttributes<'div'> & {
   list: string[];
 };
 
-const { list, ...props } = Astro.props;
+const { list, class: className, ...props } = Astro.props;
 ---
 
-<div {...props} class={cn('embla', props.class)}>
-  <div class="embla__container">
-    {
-      list.map((item) => (
-        <div class="embla__slide">
-          <PostImage src={item} />
-        </div>
-      ))
-    }
-  </div>
+<div {...props} class:list={['image-gallery', className]}>
+  {
+    list.map((src) => (
+      <div class="cell">
+        <img {src} loading="lazy" decoding="async" />
+      </div>
+    ))
+  }
 </div>
 
-<style is:global>
-  .embla {
-    overflow: hidden;
+<style>
+  .image-gallery {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    width: 70%;
   }
-  .embla__container {
-    display: flex;
-    margin-left: -0.75rem;
+  @media (max-width: 480px) {
+    .image-gallery {
+      width: 100%;
+    }
   }
-  .embla__slide {
-    padding-left: 0.75rem;
-    flex: 0 0 70%;
-    min-width: 0;
-    transition: opacity 0.2s ease-in-out;
+  .cell {
+    position: relative;
+    aspect-ratio: 3 / 4;
+    background-color: var(--gray-100);
   }
-  .embla__slide:not(.is-snapped) {
-    opacity: 0.16;
+  .cell img {
+    position: absolute;
+    inset: 0;
+    max-width: 100%;
+    max-height: 100%;
+    margin: auto;
+    border-radius: 0;
+    filter: none;
   }
 </style>
-
-<script>
-  import EmblaCarousel from 'embla-carousel';
-  import ClassNames from 'embla-carousel-class-names';
-
-  document.addEventListener('DOMContentLoaded', () => {
-    const emblaNode = document.querySelector<HTMLElement>('.embla');
-    if (!emblaNode) {
-      return;
-    }
-
-    const _emblaApi = EmblaCarousel(
-      emblaNode,
-      {
-        loop: false,
-      },
-      [ClassNames()],
-    );
-  });
-</script>

@@ -1,0 +1,201 @@
+---
+title: '이미지가 뜨기 전에 LQIP 보여주기'
+description: '이미지 로딩 중에 보여줄 블러 플레이스홀더(LQIP)를 sharp로 만듭니다. plaiceholder의 동작 원리를 분석하고 4×4 PNG로 대체합니다.'
+date: 2027-01-01 20:11:39
+draft: false
+tags:
+  - css
+  - blur
+  - image
+---
+
+import BlurPlaceholderDemo from '~/components/examples/blur-placeholder-demo.astro';
+import LqipComparisonDemo from '~/components/examples/lqip-comparison-demo.astro';
+import {
+  GradientRows,
+  OutputColors,
+} from '~/components/examples/plaiceholder-output';
+
+**LQIP**(Low Quality Image Placeholder)는 원본 이미지가 뜨기 전에 보여주는 저화질 미리보기입니다. 이미지를 아주 작게 줄여 HTML에 넣어 두고, 원본이 도착할 때까지 흐리게 늘려 보여줍니다.
+
+LQIP가 없으면 느린 네트워크에서 이미지 자리가 한동안 비어 있습니다. 미리 깔아 두면 어떤 색의 이미지가 올지 먼저 보이고, 원본으로 바뀌는 순간도 덜 갑작스럽습니다.
+
+## 이 블로그의 LQIP
+
+이 블로그는 이미지에 LQIP를 적용했습니다.
+
+<div>
+  <LqipComparisonDemo
+    src="/img/blur-placeholder/manhattan-bridge.avif"
+    alt="건물 사이로 보이는 맨해튼 다리"
+    labels={['LQIP 없음', 'LQIP 있음']}
+  />
+</div>
+
+그동안 [plaiceholder](https://github.com/joe-bell/plaiceholder)로 만들었는데, 저장소가 아카이브됐고 npm 배포도 2023년 5월이 마지막입니다. 대안을 고르기 전에 동작 원리부터 뜯어봅시다.
+
+## plaiceholder의 동작 원리
+
+이미지 버퍼를 넘기면 미리보기를 여러 형식으로 돌려줍니다. 저는 그중 `css`를 썼습니다.
+
+```ts
+const { css, base64, svg, color } = await getPlaiceholder(buffer);
+```
+
+소스는 파일 하나이고 이미지 처리는 모두 [sharp](https://github.com/lovell/sharp)에 맡깁니다.
+
+### 1. 4×4 픽셀로 줄이기
+
+모든 형식이 함께 쓰는 파이프라인입니다. 기본 옵션만 남겼습니다.
+
+```ts
+const pipeline = sharp(src)
+  .resize(4, 4, { fit: 'inside' })
+  .toFormat('png')
+  .modulate({ brightness: 1, saturation: 1.2 });
+```
+
+`fit: 'inside'`는 비율을 지키며 4×4 안에 들어가게 줄입니다. 3:2 이미지라면 4×3이 됩니다.
+
+수십만 픽셀을 16개로 평균 내면 색이 탁해지므로 채도를 1.2배 올려 보정합니다.
+
+### 2. 픽셀을 그라디언트로 옮기기
+
+`css`는 압축하지 않은 픽셀값으로 만듭니다.
+
+```ts
+const data = await pipeline.clone().raw().toBuffer();
+// [121, 127, 145, 120, 181, 236, …]
+```
+
+한 줄로 늘어선 숫자를 채널 수만큼 끊어 픽셀로, 너비만큼 끊어 행으로 묶습니다. 행 하나가 `linear-gradient` 하나가 됩니다.
+
+{/* prettier-ignore */}
+```css
+linear-gradient(
+  90deg,
+  rgb(121, 127, 145) 25%,
+  rgb(120, 181, 236) 25% 50%,
+  rgb(141, 196, 249) 50% 75%,
+  rgb(96, 122, 155) 75% 100%
+)
+```
+
+앞 색이 끝나는 지점에서 다음 색이 바로 시작합니다. 섞일 구간이 없어 그라디언트인데도 경계가 뚜렷한 색 블록이 나옵니다.
+
+이 띠 네 개를 배경 하나에 세로로 쌓습니다.
+
+{/* prettier-ignore */}
+```css
+background-size: 100% 25%;
+background-position: 0 0, 0 33.3%, 0 66.7%, 0 100%;
+background-repeat: no-repeat;
+```
+
+<div>
+  <GradientRows />
+</div>
+
+두 번째 띠의 위치는 25%가 아니라 33.3%입니다. `background-position`의 퍼센트는 배경을 놓고 **남는 공간**이 기준이기 때문입니다. 높이 25%인 띠를 놓으면 75%가 남고, 그 33.3%가 띠 하나 높이인 25%입니다.
+
+### 3. 블러로 격자 지우기
+
+라이브러리가 하는 일은 여기까지입니다. 결과를 이미지 뒤에 깔고 `filter: blur()`를 거는 일은 쓰는 쪽의 몫입니다.
+
+### 쓰지 않는 값까지 계산한다
+
+`css`만 꺼내 써도 모든 형식을 만듭니다. 이 블로그의 이미지 60장을 차례로 처리하며 단계별 시간을 쟀습니다.
+
+| 단계         |  시간 |
+| ------------ | ----: |
+| `color`      | 3.0초 |
+| `base64`     | 2.0초 |
+| `css`, `svg` | 1.9초 |
+
+단계마다 원본을 처음부터 다시 디코딩합니다. 가장 오래 걸린 `color`는 쓰지도 않던 대표색입니다.
+
+대표색은 `pipeline.clone().stats()`로 구합니다. 4×4 결과에서 뽑는 것처럼 보이지만 sharp의 `stats()`는 앞선 처리를 무시하고 [항상 원본을 읽습니다](https://sharp.pixelplumbing.com/api-input#stats). 원본의 모든 픽셀을 훑느라 느리고, 채도 보정도 반영되지 않습니다.
+
+### base64는 색이 다르다
+
+`css`는 이미지 한 장에 많게는 600자가 넘습니다. `base64`는 훨씬 짧지만 색이 다릅니다.
+
+<div>
+  <OutputColors />
+</div>
+
+`base64`에만 `normalise()`가 걸려 있기 때문입니다. 가장 어두운 곳과 밝은 곳이 양 끝에 닿도록 명암을 늘리는 처리입니다.
+
+사진은 또렷해지지만 명암 차이가 작은 이미지에는 얼룩이 생깁니다. 거의 흰색인 공방 포스터에서는 `#fcfbfc` 픽셀이 짙은 회색 `#555455`로 바뀝니다.
+
+## 직접 만들기
+
+`css`의 색을 `base64`만큼 짧게 담으면 됩니다. 같은 파이프라인에서 `normalise()` 없이 PNG만 뽑습니다.
+
+```ts title="lib/image-placeholder.ts"
+import sharp from 'sharp';
+
+export const getImagePlaceholder = async (buffer: Buffer) => {
+  const image = sharp(buffer);
+  const { width, height } = await image.metadata();
+  const png = await image
+    .resize(4, 4, { fit: 'inside' })
+    .modulate({ saturation: 1.2 })
+    .png()
+    .toBuffer();
+  const base64 = png.toString('base64');
+
+  return {
+    width,
+    height,
+    placeholder: {
+      backgroundImage: `url(data:image/png;base64,${base64})`,
+      backgroundSize: '100% 100%',
+    },
+  };
+};
+```
+
+픽셀이 많아야 16개라 PNG는 100~150바이트 정도입니다. HTML에 바로 넣어 추가 요청 없이 첫 화면부터 보입니다.
+
+이제 이미지 뒤에 깔고 블러를 겁니다.
+
+{/* prettier-ignore */}
+```astro
+<div class="relative isolate overflow-hidden">
+  <div class="absolute -inset-10 -z-10 blur-xl" style={placeholder} />
+  <img {src} {alt} {width} {height} />
+</div>
+```
+
+블러를 걸면 가장자리가 투명하게 빠집니다. `-inset-10`으로 바깥까지 넓히고 넘친 부분은 `overflow-hidden`으로 자릅니다.
+
+### 완성
+
+단계를 하나씩 눌러 보세요. Blur가 이미지를 기다리는 동안 보이는 화면입니다.
+
+<div>
+  <BlurPlaceholderDemo
+    src="/img/blur-placeholder/manhattan-bridge.avif"
+    alt="건물 사이로 보이는 맨해튼 다리"
+  />
+</div>
+
+전체 코드는 [데모 소스](https://github.com/bepyan/bepyan.me.v2/blob/main/src/components/examples/blur-placeholder.tsx)에서 볼 수 있습니다.
+
+### 얼마나 줄었을까
+
+|                              | plaiceholder | 직접 구현 |
+| ---------------------------- | -----------: | --------: |
+| 공방 포스터 6장의 style 길이 |      3,050자 |   1,356자 |
+| 이미지 60장을 차례로 처리    |        6.9초 |     1.9초 |
+
+4×4 픽셀의 색은 `css`와 완전히 같고 늘리는 방식만 다릅니다. 그라디언트는 블록 경계를 그대로 그리지만 PNG는 브라우저가 픽셀 사이의 색을 이어 줍니다. 블러를 걸어도 희미하게 남던 격자가 사라져 예전보다 조금 더 부드럽습니다.
+
+미리보기를 DB에 저장하거나 API로 내려줘야 한다면 짧은 문자열로 압축하는 [ThumbHash](https://github.com/evanw/thumbhash)나 [BlurHash](https://github.com/woltapp/blurhash)가 더 어울립니다. 빌드할 때 HTML에 넣는 정적 블로그에는 작은 PNG 한 장이면 충분합니다.
+
+## 맺으면서
+
+웹페이지에서 이미지가 처음 나타나는 순간의 경험은 중요합니다. 같은 시간을 기다려도 빈자리를 볼 때와 색이 먼저 채워질 때의 느낌은 다릅니다.
+
+스무 줄 남짓한 함수 하나면 충분하니 LQIP를 도입해 보세요.

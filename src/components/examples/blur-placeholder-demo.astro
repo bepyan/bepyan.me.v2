@@ -1,0 +1,17 @@
+---
+import { readFile } from 'node:fs/promises';
+
+import { getImagePlaceholder } from '~/lib/image-placeholder';
+
+import { BlurPlaceholderDemo } from './blur-placeholder';
+
+type Props = {
+  src: string;
+  alt: string;
+};
+
+const { src, alt } = Astro.props;
+const image = await getImagePlaceholder(await readFile(`public${src}`));
+---
+
+<BlurPlaceholderDemo {src} {alt} {...image} client:load />

@@ -78,6 +78,27 @@ const bubblePath = flick([
 const LOOP = 6600;
 
 export const scenes: Record<string, Scene> = {
+  'blur-placeholder': {
+    path: '/post/blur-placeholder',
+    target: 'div:has(> div > canvas)',
+    size: [480, 500],
+    lift: 13,
+    cursor: [0.91, 0.66],
+    run: async ({ page, wait, move, click }) => {
+      const stage = (name: string) =>
+        page.getByRole('button', { name, exact: true });
+      await wait(300);
+      await click(stage('4×4'));
+      await wait(900);
+      await click(stage('blur'));
+      await wait(900);
+      await click(stage('loaded'));
+      await wait(700);
+      await click(stage('original'));
+      await move([0.91, 0.66], 600);
+      await wait(200);
+    },
+  },
   'progressive-blur': {
     path: '/post/progressive-blur',
     target: 'div:has(> .overflow-y-auto)',

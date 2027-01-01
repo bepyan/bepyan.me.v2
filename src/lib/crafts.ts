@@ -30,6 +30,13 @@ export type CraftPoster = ImagePlaceholder & { src: string };
 
 const crafts: Craft[] = [
   {
+    slug: 'blur-placeholder',
+    title: 'Blur Placeholder',
+    description: 'A 4×4 pixel preview, blurred until the image loads.',
+    date: new Date('2027-01-01'),
+    post: { slug: 'blur-placeholder', anchor: { ko: '완성', en: 'result' } },
+  },
+  {
     slug: 'progressive-blur',
     title: 'Progressive Blur',
     description: 'An iOS-style soft scroll edge built with layered blurs.',

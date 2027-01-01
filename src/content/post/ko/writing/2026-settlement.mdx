@@ -1,0 +1,183 @@
+---
+title: '2026 연말정산'
+description: 'AI라는 물결을 따라 나만의 지침을 세워간 2026년 회고.'
+date: 2026-12-31 00:00:00
+draft: false
+tags:
+  - 회고
+---
+
+올해를 수식하자면 "**물결을 따라 지침을 세워가는 한 해**"로 정리할 수 있다.
+
+![Google Flow로 그린 "물결을 따라 지침을 세워가는 한 해"](/img/2026-settlement/270101-190206.avif)
+
+## 2026 키워드, ?
+
+[작년 연말정산](./2025-settlement)에서 올해의 키워드를 정하지 못하고, **흘러가는 물결에 몸을 맡겨보자**고 남겼다.
+
+되돌아보았을 때 올해 가장 큰 물결은 역시 **AI**였다.
+작년에 바이브 코딩이 크게 주목을 받았으나 내 현업에는 큰 변화가 없었다. 그러나 올해 Claude Code, Codex 등 AI 에이전트가 도입되면서 내가 일하는 방식이 완전히 달라졌다.
+
+Claude Code는 올해 초 [넥스터즈 28기](./nexters-28) 활동을 하면서 본격적으로 사용하기 시작했다. 처음으로 만들어보는 데스크탑 앱이었지만, AI 기반으로 시스템 아키텍처를 세팅하고 시작하니 8주 안에 완성도 높게 만들 수 있었고, 팀은 대상을 수상했다. 현업에서는 2분기까지 더 높은 완성도를 위해 종종 Cursor를 켜서 직접 코딩했지만, 지금은 그럴 일이 전혀 없어졌다.
+
+코딩하는 시간은 줄어들었지만 AI에게 줄 지침을 다듬는 시간이 늘었다.
+상반기에는 [ecc](https://github.com/affaan-m/ECC), [superpowers](https://github.com/obra/superpowers), [mattpocock/skills](https://github.com/mattpocock/skills), [caveman](https://github.com/JuliusBrussee/caveman), [ponytail](https://github.com/DietrichGebert/ponytail) 등 인기 있는 오픈소스를 이것저것 사용했다. 그런데 모델이 상향 평준화되면서 **내가 추구하는 작업 방향성만 제시하는 것**이 더 중요해졌다. 영어권에서 모두를 위해 만든 지침은 오히려 나에게 복잡했다.
+
+그래서 나만의 지침을 만들기 시작했다.
+
+- **워크플로우**
+  - `pyan-commit`: 커밋 메시지 작성
+  - `pyan-write-pr`: PR 제목과 본문 작성
+  - `pyan-e2e`: 브라우저로 화면 동선 확인
+  - `pyan-qwer-plan`: 사내 업무를 티켓으로 분해
+  - `pyan-qwer-do`: 티켓 하나를 계획부터 PR까지 진행
+- **코드 컨벤션**
+  - `pyan-typescript`: TypeScript 작성 규칙
+  - `pyan-form`: React 폼 작성 규칙
+  - `pyan-query`: TanStack Query 작성 규칙
+  - `pyan-write-comment`: 코드 주석 작성 규칙
+- **커뮤니케이션**
+  - `pyan-tldr`: 복잡한 내용 핵심 요약
+  - `pyan-explain`: 나에게 맞춤화된 개념 설명
+  - `pyan-polish`: 맞춤법 교정과 윤문
+  - `pyan-write-for-agents`: 에이전트가 읽는 문서 작성
+
+이들을 정리해서 연말연초에 `bepyan/skills`로 공개할까 생각 중이다.
+
+물론 여전히 유용하게 쓰고 있는 외부 스킬도 있다.
+빠르게 바뀌거나 전문가의 안목이 필요한 영역은 빌려 쓰는 편이 낫다.
+
+- [`modern-web-guidance`](https://github.com/GoogleChrome/modern-web-guidance): Chrome 팀이 정리한 최신 웹 개발 지침
+- [`emil-design-eng`](https://github.com/emilkowalski/skills): [2024년의 롤모델](./2024-settlement#올해의-롤모델)인 Emil Kowalski의 디자인 엔지니어링 노하우
+
+그리고 어쩌다 기회가 되어서 한국항공대학교에서 [**현업자가 말하는 AI로 일하는 법**](/slides/working-with-ai)이라는 주제로 특강을 하게 되었다. AI로 일하는 것에 대한 내 시각은 발표 자료에 더 자세히 담겨 있다.
+
+### 나와 카카오비즈니스
+
+조직을 옮긴 지 1년 반이 지나고 있다.
+
+올해는 이미 갖고 있던 거대한 인프라를 연결하는 일이 많았다. 연결에 급급하다 보니 우리만의 날카로운 프로덕트에 대한 갈증이 남았다.
+
+그래도 **상태머신 기반의 플로우 엔진**을 개발한 것은 기술적으로 의미 있었다.
+
+팀의 에이전트 환경도 구축하고 있다. 처음에는 사내 업무 플랫폼을 에이전트와 연결하는 CLI `uiop`를 직접 만들어 혼자 썼다. 지금은 `qwer`로 리브랜딩해서 동료들도 쓸 수 있게 해보고 있다.
+
+## 2026 연말 정산
+
+### 올해의 블로그
+
+올해는 글을 9편 썼는데, 그중 6편을 12월에 몰아 썼다. 글을 쓰면서 블로그도 손을 많이 봤다.
+
+- **글**
+  - iOS의 인터페이스를 웹으로 옮기기
+    - [웹에서 iOS Liquid Glass 버튼 만들기](./liquid-glass-button)
+    - [웹에서 iOS Progressive Blur 구현하기](./progressive-blur)
+    - [웹에서 햅틱 효과 주기](./web-haptics)
+  - 개발환경 가꾸기
+    - [dotfiles를 구축하면서](./dotfiles)
+    - [코드로 macOS 시스템 설정을 관리하기](./macos-defaults)
+    - [Git 커밋 계정이 섞이지 않는 방법](./git-include-if)
+    - [숨겨진 개발서버 정리하기](./kill-dev-server)
+- **기능**
+  - 쓰는 경험
+    - 글 화면에서 원본을 바로 고치는 편집기
+    - 블로그에서 바로 띄우는 [발표 자료](/slides/working-with-ai)
+  - 읽는 경험
+    - 글 링크에 마우스를 올리면 뜨는 미리보기 카드
+    - 영상 카드 목록으로 새로 단장한 [공방](/craft)
+
+### 올해의 사이드 프로젝트
+
+- [**moa**](https://nexters.github.io/moa): [넥스터즈 28기](./nexters-28)에서 만든, 월급을 실시간으로 보여주는 데스크탑 앱
+- **textify**: 구독하는 글과 영상을 모아 요약해주는 피드. [작년의 텍스트 추출기](./2025-settlement#올해의-사이드-프로젝트)를 키웠다.
+- **vault-owal**: 개인 금융관리 에이전트 데스크탑 앱
+- **vault-gallery**: 여행과 일상 사진을 압축하고 정리하는 도구
+- [**dotfiles**](https://github.com/bepyan/dotfiles): [개발환경을 코드로 관리](./dotfiles)
+- **my-agents**: 에이전트 지침과 스킬 관리
+- **muyahoo**: 밈을 모아두고 내려받는 웹 서비스
+- **pyan-studio**: 코드로 쇼츠를 만드는 작업실
+
+### 올해의 롤모델
+
+[**Raphael Salaja**](https://www.raphaelsalaja.com/).
+
+Warp에서 일하는 Design Engineer이다. 마음에 드는 인터페이스를 [똑같이 따라 만들면서](https://www.raphaelsalaja.com/library/on-copying) 왜 그렇게 만들었는지 이해될 때까지 파고든다. 그렇게 얻은 [좋은 인터페이스를 만드는 방법론](https://www.raphaelsalaja.com/library/the-last-10-percent)도 글로 아낌없이 공유한다.
+
+특히 iOS를 파고드는 깊이에 감탄했다. 시뮬레이터를 뜯어 블러 값까지 하나하나 측정하고 [오픈소스](https://github.com/raphaelsalaja/web-kits)로 공개했다. 나도 이 측정값을 참고해 [웹에서 iOS Progressive Blur를 구현](./progressive-blur)해볼 수 있었다.
+
+### 올해의 오픈소스
+
+Claude Code만으로는 여러 에이전트와 worktree를 관리하기 불편해서 일찍이 [conductor](https://conductor.build/)를 애용했다. 특히 plan > implement > review > PR로 이어지는 개발 사이클이 쾌적했다.
+
+유일한 아쉬움은 오픈소스가 아니라는 점이었다. 11월에 conductor가 Meta에 인수되면서 대안을 찾게 되었고, 결국 [**paseo**](https://paseo.sh/)에 정착했다.
+
+- 데몬 기반으로 에이전트 세션을 관리하는 방식이 매력적이었다.
+- 메인 스폰서 하나에 메인테이너 하나라 사공이 많아 산으로 가는 느낌이 없었다.
+- 소스 코드를 직접 볼 수 있어 에이전트를 더 깊이 이해하게 되었다.
+
+이때 배운 것으로 개인 금융관리 에이전트인 **vault-owal** 데스크탑 앱도 만들었다.
+
+### 올해의 도구
+
+동료의 소개로 알게 된 브라우저 [**Aside**](https://aside.com/).
+
+Browserino로 Helium과 Chrome을 오가며 쓰다가 Aside에 정착했다. 예전 Arc의 UX를 잘 계승한 느낌이다.
+
+CLI로 에이전트와 통합할 수 있는 점도 매력적이다. 이전에도 agent-browser, Claude 크롬 확장 같은 도구가 있었지만 잘 활용하지 못했다.
+
+다만 AI 통합은 아직 실험 단계다. 요즘은 e2e 테스트도 paseo 내장 브라우저에서 하다 보니 Aside는 프로덕션 e2e 정도에 쓸 것 같다.
+
+### 올해의 여행
+
+- 🇯🇵 하코다테 (3.07 - 3.12)
+- 🇬🇧 영국 (4.01 - 4.08)
+- 🇰🇷 제주도 (7.09 - 7.11)
+- 🇪🇸 스페인 (10.09 - 10.25)
+- 🇵🇹 포르투갈 (10.26 - 11.01)
+
+<ImageGallery
+  list={[
+    '/img/2026-settlement/270101-225601.avif',
+    '/img/2026-settlement/270101-225602.avif',
+    '/img/2026-settlement/270101-225603.avif',
+    '/img/2026-settlement/270101-225604.avif',
+    '/img/2026-settlement/270101-225605.avif',
+  ]}
+/>
+
+### 올해의 게임
+
+중세 귀족이 되어 권모술수를 펼치는 **크루세이더 킹즈 3**.
+
+[2023년 '올해의 중독'](./2023-settlement#올해의-중독)으로 선정되었는데, 올해 스페인 순례길을 다녀오면서 다시 빠져들게 되었다.
+덕분에 유럽의 지리와 문화를 더 깊이 이해하게 되었다.
+
+### 올해의 음악
+
+아라흔과 MPT의 앨범 **『아름8』**.
+
+리드머에서 호평을 받았다는 소식에 앨범을 돌려봤는데 내 취향과 잘 맞았다.
+겹겹이 쌓인 세션과 가사에서 그들의 삶에 대한 자세가 드러나는 것 같아 멋지다고 느꼈다.
+
+### 올해의 영화
+
+크리스토퍼 놀란의 **오디세이**.
+
+시대를 관통하는 고전의 메시지가 아직도 기억에 남는다.
+호의가 사라지는 시대 가운데 낯선 이를 환대한다는 것이 무엇인지 생각하게 된다.
+
+### 올해의 취미
+
+디지털에서 벗어나 아날로그를 찾아 **유화**를 시작했다.
+
+![유화로 그린 서양배](/img/2026-settlement/270101-213713.avif)
+
+뭔가를 표현해보고 싶은데... 재능의 한계를 느낀다...
+
+## 2027 키워드, 운용(運用)
+
+올해 지침을 세웠다면 내년은 "**지침을 운용하는 한 해**"로 보내보고 싶다.
+
+운용은 옮길 운(運)에 쓸 용(用)을 쓴다. 가진 것을 가만히 두지 않고, 능동적으로 굴려 목적에 맞게 쓴다는 뜻이다. 올해 세운 지침도 적어두는 데 그치지 않고, 일과 삶에서 부지런히 굴려보려 한다.
+
+2027년에도 좋은 기억들을 정산할 수 있으면 좋겠다.

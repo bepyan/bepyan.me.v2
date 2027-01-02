@@ -32,7 +32,7 @@ const description = t('nav.note.desc');
       yearList.map(([year, postList], index) => {
         return (
           <div class="group/year relative">
-            <div class="group-hover/year:bg-selection group-hover/year:text-heading absolute -left-20 -mx-1 rounded-md px-1 transition select-none group-hover:opacity-40 group-hover/year:opacity-100! max-sm:relative max-sm:left-0 max-sm:mb-2">
+            <div class="group-hover/year:bg-selection group-hover/year:text-heading absolute -left-20 -mx-1 rounded-md px-1 transition select-none group-hover:opacity-70 group-hover/year:opacity-100! max-sm:relative max-sm:left-0 max-sm:mb-2">
               <h3 class="font-serif">{year}</h3>
             </div>
             <ul
@@ -45,7 +45,7 @@ const description = t('nav.note.desc');
                   <li style={`--start: ${index * 75}ms;`}>
                     <a
                       href={post.href}
-                      class="hover:bg-selection -mx-1 flex items-center rounded-md px-1 transition group-hover:opacity-60 hover:opacity-100!"
+                      class="hover:bg-selection -mx-1 flex items-center rounded-md px-1 transition group-hover:opacity-70 hover:opacity-100!"
                     >
                       <span class="text-heading">{post.title}</span>
                       <span class="text-second shrink-0 px-2 text-sm">

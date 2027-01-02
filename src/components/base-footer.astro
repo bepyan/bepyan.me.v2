@@ -1,5 +1,4 @@
 ---
-import UserMeta from '~/components/user-meta';
 import { SITE } from '~/consts';
 import { useI18n } from '~/lib/i18n';
 
@@ -7,17 +6,16 @@ const { t } = useI18n(Astro.url);
 ---
 
 <footer class="my-half-page container">
-  <div class="max-w-content text-second mx-auto space-y-1 font-serif text-sm">
-    <div class="flex items-center">
-      <div>
-        Copyright © <a class="link" href="/">{t('index.name')}</a>
-      </div>
-      <div class="ml-auto" aria-label="More on this site">
-        <a class="link whitespace-nowrap" href={SITE.source} target="_blank">
-          {t('footer.source')}
-        </a>
-      </div>
+  <div
+    class="max-w-content text-second mx-auto flex items-center font-serif text-sm"
+  >
+    <div>
+      Copyright © <a class="link" href="/">{t('index.name')}</a>
     </div>
-    <UserMeta client:load />
+    <div class="ml-auto" aria-label="More on this site">
+      <a class="link whitespace-nowrap" href={SITE.source} target="_blank">
+        {t('footer.source')}
+      </a>
+    </div>
   </div>
 </footer>

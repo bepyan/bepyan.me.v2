@@ -1,0 +1,201 @@
+---
+title: 'Showing an LQIP Before the Image Loads'
+description: 'Build a blurred image placeholder (LQIP) with sharp to show while images load. See how plaiceholder works inside, then replace it with a 4×4 PNG.'
+date: 2027-01-01 20:11:39
+draft: false
+tags:
+  - css
+  - blur
+  - image
+---
+
+import BlurPlaceholderDemo from '~/components/examples/blur-placeholder-demo.astro';
+import LqipComparisonDemo from '~/components/examples/lqip-comparison-demo.astro';
+import {
+  GradientRows,
+  OutputColors,
+} from '~/components/examples/plaiceholder-output';
+
+An **LQIP** (Low Quality Image Placeholder) is a low-quality preview shown before the original image appears. You shrink the image to a tiny size, put it in the HTML, and show it stretched and blurred until the original arrives.
+
+Without one, the space for each image stays empty for a while on a slow network. With one, readers see the image's colors first, and the switch to the original feels less abrupt.
+
+## LQIP on This Blog
+
+This blog shows an LQIP for its images.
+
+<div>
+  <LqipComparisonDemo
+    src="/img/blur-placeholder/manhattan-bridge.avif"
+    alt="Manhattan Bridge between two buildings"
+    labels={['Without LQIP', 'With LQIP']}
+  />
+</div>
+
+I had been generating them with [plaiceholder](https://github.com/joe-bell/plaiceholder), but the repository is now archived and its last npm release was in May 2023. Before picking an alternative, let's take apart how it works.
+
+## How plaiceholder Works
+
+Pass it an image buffer and it returns the preview in several formats. I used `css`.
+
+```ts
+const { css, base64, svg, color } = await getPlaiceholder(buffer);
+```
+
+The source is a single file, and all image processing is left to [sharp](https://github.com/lovell/sharp).
+
+### 1. Shrink to 4×4 Pixels
+
+Every format shares this pipeline, shown here with only the default options.
+
+```ts
+const pipeline = sharp(src)
+  .resize(4, 4, { fit: 'inside' })
+  .toFormat('png')
+  .modulate({ brightness: 1, saturation: 1.2 });
+```
+
+`fit: 'inside'` keeps the aspect ratio and shrinks the image to fit within 4×4. A 3:2 image becomes 4×3.
+
+Averaging hundreds of thousands of pixels into 16 dulls the colors, so the saturation is raised 1.2 times to compensate.
+
+### 2. Turn Pixels Into Gradients
+
+`css` is built from uncompressed pixel values.
+
+```ts
+const data = await pipeline.clone().raw().toBuffer();
+// [121, 127, 145, 120, 181, 236, …]
+```
+
+The flat array of numbers is split by channel count into pixels, then by width into rows. Each row becomes one `linear-gradient`.
+
+{/* prettier-ignore */}
+```css
+linear-gradient(
+  90deg,
+  rgb(121, 127, 145) 25%,
+  rgb(120, 181, 236) 25% 50%,
+  rgb(141, 196, 249) 50% 75%,
+  rgb(96, 122, 155) 75% 100%
+)
+```
+
+Each color starts exactly where the previous one ends. With no room to blend, the gradient draws color blocks with hard edges.
+
+The four strips are then stacked vertically in a single background.
+
+{/* prettier-ignore */}
+```css
+background-size: 100% 25%;
+background-position: 0 0, 0 33.3%, 0 66.7%, 0 100%;
+background-repeat: no-repeat;
+```
+
+<div>
+  <GradientRows />
+</div>
+
+The second strip sits at 33.3%, not 25%, because percentages in `background-position` refer to the **space left over** after placing the background. A strip 25% tall leaves 75%, and 33.3% of that is 25%, the height of one strip.
+
+### 3. Blur Away the Grid
+
+The library stops here. Placing the result behind the image and applying `filter: blur()` is up to you.
+
+### It Computes Values You Don't Use
+
+Even if you only read `css`, every format gets built. I timed each step while processing this blog's 60 images one by one.
+
+| Step         | Time |
+| ------------ | ---: |
+| `color`      | 3.0s |
+| `base64`     | 2.0s |
+| `css`, `svg` | 1.9s |
+
+Each step decodes the original from scratch. The slowest, `color`, is the dominant color, which I never used.
+
+The dominant color comes from `pipeline.clone().stats()`. It looks as if it reads the 4×4 result, but sharp's `stats()` ignores the operations before it and [always reads the original](https://sharp.pixelplumbing.com/api-input#stats). Going through every pixel of the original makes it slow, and the saturation boost isn't reflected either.
+
+### base64 Has Different Colors
+
+`css` can run past 600 characters for a single image. `base64` is much shorter, but its colors are different.
+
+<div>
+  <OutputColors />
+</div>
+
+That's because only `base64` goes through `normalise()`, which stretches the contrast so the darkest and brightest areas reach both ends of the range.
+
+Photos get punchier, but images with little contrast end up with smudges. In a nearly white craft poster, a `#fcfbfc` pixel turned into `#555455`, a dark gray.
+
+## Building It Myself
+
+I need the colors of `css` at the length of `base64`, so I take a PNG from the same pipeline without `normalise()`.
+
+```ts title="lib/image-placeholder.ts"
+import sharp from 'sharp';
+
+export const getImagePlaceholder = async (buffer: Buffer) => {
+  const image = sharp(buffer);
+  const { width, height } = await image.metadata();
+  const png = await image
+    .resize(4, 4, { fit: 'inside' })
+    .modulate({ saturation: 1.2 })
+    .png()
+    .toBuffer();
+  const base64 = png.toString('base64');
+
+  return {
+    width,
+    height,
+    placeholder: {
+      backgroundImage: `url(data:image/png;base64,${base64})`,
+      backgroundSize: '100% 100%',
+    },
+  };
+};
+```
+
+With at most 16 pixels, the PNG is about 100 to 150 bytes. Inlined in the HTML, it shows from the first paint without an extra request.
+
+Now place it behind the image and blur it.
+
+{/* prettier-ignore */}
+```astro
+<div class="relative isolate overflow-hidden">
+  <div class="absolute -inset-10 -z-10 blur-xl" style={placeholder} />
+  <img {src} {alt} {width} {height} />
+</div>
+```
+
+A blurred element fades to transparent at its edges. `-inset-10` extends it past the box, and `overflow-hidden` cuts off the excess.
+
+### Result
+
+Click through the steps. Blur is what you see while waiting for the image.
+
+<div>
+  <BlurPlaceholderDemo
+    src="/img/blur-placeholder/manhattan-bridge.avif"
+    alt="Manhattan Bridge between two buildings"
+  />
+</div>
+
+The full code is in the [demo source](https://github.com/bepyan/bepyan.me.v2/blob/main/src/components/examples/blur-placeholder.tsx).
+
+### How Much Smaller
+
+|                                      | plaiceholder |   My helper |
+| ------------------------------------ | -----------: | ----------: |
+| `style` length for six craft posters |  3,050 chars | 1,356 chars |
+| Processing 60 images one by one      |         6.9s |        1.9s |
+
+The colors of the 4×4 pixels are identical to `css`, and only the stretching differs. Gradients draw the block edges as they are, while the browser blends the colors between pixels of a PNG. The faint grid that used to show through the blur is gone, and the preview looks slightly softer than before.
+
+If you need to store previews in a database or send them through an API, [ThumbHash](https://github.com/evanw/thumbhash) and [BlurHash](https://github.com/woltapp/blurhash), which compress them into short strings, are a better fit. For a static blog that puts them in the HTML at build time, one tiny PNG is enough.
+
+## Wrapping Up
+
+The moment an image first appears on a web page matters. Even when the wait is the same, an empty space feels different from one already filled with color.
+
+A function of a little over twenty lines is all it takes, so give LQIP a try.

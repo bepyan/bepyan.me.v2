@@ -1,0 +1,18 @@
+---
+import { readFile } from 'node:fs/promises';
+
+import { getImagePlaceholder } from '~/lib/image-placeholder';
+
+import { LqipComparison } from './lqip-comparison';
+
+type Props = {
+  src: string;
+  alt: string;
+  labels: [without: string, withLqip: string];
+};
+
+const { src, alt, labels } = Astro.props;
+const image = await getImagePlaceholder(await readFile(`public${src}`));
+---
+
+<LqipComparison {src} {alt} {labels} {...image} client:load />

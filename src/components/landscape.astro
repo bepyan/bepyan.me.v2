@@ -1,0 +1,23 @@
+---
+import { cn } from '~/lib/utils';
+
+type Props = {
+  class?: string;
+};
+---
+
+<canvas
+  data-landscape
+  class={cn(
+    'bg-page text-heading block aspect-4/1 w-full rounded-lg border',
+    Astro.props.class,
+  )}
+  aria-hidden="true"></canvas>
+
+<script>
+  import { initLandscape } from '~/lib/landscape';
+
+  document
+    .querySelectorAll<HTMLCanvasElement>('canvas[data-landscape]')
+    .forEach(initLandscape);
+</script>
